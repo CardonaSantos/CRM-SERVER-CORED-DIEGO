@@ -1,0 +1,114 @@
+{
+  "name": "crm_nova",
+  "version": "0.0.1",
+  "description": "",
+  "author": "",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^24.9.0"
+  },
+  "scripts": {
+    "build": "nest build",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main",
+    "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
+    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\"",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
+    "test:cov": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
+    "test:debug": "node --experimental-vm-modules --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest.js --runInBand",
+    "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
+    "prisma:seed": "npx prisma db seed",
+    "seed:inicial": "npx prisma db seed",
+    "seed:demo": "ts-node prisma/seed-demo.ts",
+    "seed:reset": "ts-node prisma/seed-reset.ts",
+    "test:mikrotik:ssh": "ts-node -r tsconfig-paths/register scripts/test-mikrotik-ssh.ts",
+    "test:mikrotik:ssh:write": "ts-node -r tsconfig-paths/register scripts/test-mikrotik-ssh-write.ts",
+    "smoke:pppoe": "ts-node -r tsconfig-paths/register scripts/smoke-core-pppoe.ts",
+    "smoke:pppoe:convergence": "ts-node -r tsconfig-paths/register scripts/smoke-pppoe-session-convergence.ts",
+    "smoke:pppoe:race": "ts-node -r tsconfig-paths/register scripts/smoke-pppoe-session-race.ts",
+    "smoke:tracking": "ts-node -r tsconfig-paths/register scripts/smoke-real-time-location.ts"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.928.0",
+    "@aws-sdk/s3-request-presigner": "^3.928.0",
+    "@nestjs/axios": "^12.0.2",
+    "@nestjs/common": "^12.6.0",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "^12.6.0",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/platform-express": "^12.6.0",
+    "@nestjs/platform-socket.io": "^12.6.0",
+    "@nestjs/schedule": "^12.0.4",
+    "@nestjs/swagger": "^12.1.2",
+    "@nestjs/throttler": "^6.8.0",
+    "@nestjs/websockets": "^12.6.0",
+    "@prisma/client": "^6.18.0",
+    "bcryptjs": "^3.0.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "currency.js": "^2.0.4",
+    "dayjs": "^1.11.13",
+    "decimal.js": "^10.6.0",
+    "exceljs": "^4.4.0",
+    "firebase-admin": "^14.3.0",
+    "multer": "^2.0.2",
+    "reflect-metadata": "^0.2.0",
+    "rxjs": "^7.8.2",
+    "socket.io": "^4.8.1",
+    "ssh2": "^1.17.0",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.15",
+    "@nestjs/schematics": "^12.0.16",
+    "@nestjs/testing": "^12.6.0",
+    "@types/express": "^5.0.6",
+    "@types/jest": "^30.0.0",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^24.19.2",
+    "@types/ssh2": "^1.15.5",
+    "@types/supertest": "^6.0.0",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.7",
+    "jest": "^30.5.2",
+    "prettier": "^3.0.0",
+    "prisma": "^6.18.0",
+    "source-map-support": "^0.5.21",
+    "supertest": "^7.0.0",
+    "ts-jest": "^29.4.15",
+    "ts-loader": "^9.4.3",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "jest": {
+    "moduleFileExtensions": [
+      "js",
+      "json",
+      "ts"
+    ],
+    "rootDir": "src",
+    "moduleNameMapper": {
+      "^src/(.*)$": "<rootDir>/$1"
+    },
+    "testRegex": ".*\\.spec\\.ts$",
+    "transform": {
+      "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "collectCoverageFrom": [
+      "**/*.(t|j)s"
+    ],
+    "coverageDirectory": "../coverage",
+    "testEnvironment": "node"
+  }
+}

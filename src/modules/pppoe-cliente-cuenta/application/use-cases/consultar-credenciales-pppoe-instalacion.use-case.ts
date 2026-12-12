@@ -1,0 +1,174 @@
+import { Inject, Injectable } from '@nestjs/common';
+
+import {
+  CLIENTE_PPPOE_CUENTA_REPOSITORY,
+  ClientePppoeCuentaRepositoryPort,
+} from '../../domain/ports/cliente-pppoe-cuenta-repository.port';
+
+import {
+  PPPOE_SECRET_CIPHER,
+  PppoeSecretCipherPort,
+} from 'src/modules/pppoe-credentials/public/pppoe-secret-cipher.port';
+import {
+  PPPOE_AUDITORIA,
+  PppoeAuditoriaFacadePort,
+} from 'src/modules/pppoe-auditoria/public/pppoe-auditoria.facade.port';
+
+import {
+  AccionAuditoriaPppoe,
+  OrigenOperacionPppoe,
+} from 'src/modules/pppoe-auditoria/public/pppoe-auditoria.types';
+import {
+  ConsultarCredencialesPppoeInstalacionInput,
+  ConsultarCredencialesPppoeInstalacionResult,
+  CredencialPppoeInstalacionItem,
+} from '../../public/pppoe-cliente-cuenta.facade.port';
+
+@Injectable()
+export class ConsultarCredencialesPppoeInstalacionUseCase {
+  constructor(
+    @Inject(CLIENTE_PPPOE_CUENTA_REPOSITORY)
+    private readonly cuentaRepository: ClientePppoeCuentaRepositoryPort,
+
+    @Inject(PPPOE_SECRET_CIPHER)
+    private readonly secretCipher: PppoeSecretCipherPort,
+
+    @Inject(PPPOE_AUDITORIA)
+    private readonly auditoria: PppoeAuditoriaFacadePort,
+  ) {}
+
+  async execute(
+    input: ConsultarCredencialesPppoeInstalacionInput,
+  ): Promise<ConsultarCredencialesPppoeInstalacionResult> {
+    const cuentas = await this.cuentaRepository.findProtectedByInstalacionId(
+      input.instalacionId,
+    );
+
+    const credenciales: CredencialPppoeInstalacionItem[] = [];
+
+    for (const cuenta of cuentas) {
+      const contrasena = await this.secretCipher.decrypt({
+        secretoCifrado: cuenta.secretoCifrado,
+        secretoIv: cuenta.secretoIv,
+        secretoAuthTag: cuenta.secretoAuthTag,
+        versionClave: cuenta.versionClave,
+      });
+
+      credenciales.push({
+        cuentaPppoeId: cuenta.cuentaPppoeId,
+
+        accesoInternetId: cuenta.accesoInternetId,
+
+        perfilHomologacionId: cuenta.perfilHomologacionId,
+
+        mikrotikRouterId: cuenta.mikrotikRouterId,
+
+        servicioInternetId: cuenta.servicioInternetId,
+
+        codigoPerfil: cuenta.codigoPerfil,
+
+        usuario: cuenta.usuario,
+
+        contrasena,
+
+        estadoCuenta: cuenta.estadoCuenta,
+
+        generadoEn: cuenta.generadoEn,
+      });
+    }
+
+    /*
+     * Primero desciframos todas las cuentas.
+     *
+     * Si alguna no puede descifrarse, no devolvemos una
+     * respuesta parcial ni registramos visualizaciones
+     * incompletas.
+     */
+    for (const cuenta of cuentas) {
+      await this.registrarVisualizacion({
+        input,
+
+        cuentaPppoeId: cuenta.cuentaPppoeId,
+
+        empresaId: cuenta.empresaId,
+
+        clienteId: cuenta.clienteId,
+
+        accesoInternetId: cuenta.accesoInternetId,
+
+        perfilHomologacionId: cuenta.perfilHomologacionId,
+
+        usuario: cuenta.usuario,
+
+        codigoPerfil: cuenta.codigoPerfil,
+      });
+    }
+
+    return {
+      instalacionId: input.instalacionId,
+
+      credenciales,
+    };
+  }
+
+  private async registrarVisualizacion(params: {
+    input: ConsultarCredencialesPppoeInstalacionInput;
+
+    empresaId: number;
+    clienteId: number;
+
+    accesoInternetId: number;
+    cuentaPppoeId: number;
+    perfilHomologacionId: number;
+
+    usuario: string;
+    codigoPerfil: string;
+  }): Promise<void> {
+    const {
+      input,
+      empresaId,
+      clienteId,
+      accesoInternetId,
+      cuentaPppoeId,
+      perfilHomologacionId,
+      usuario,
+      codigoPerfil,
+    } = params;
+
+    await this.auditoria.registrarEventoCuenta({
+      empresaId,
+
+      clienteId,
+
+      accesoInternetId,
+
+      cuentaPppoeId,
+
+      perfilHomologacionId,
+
+      instalacionId: input.instalacionId,
+
+      operadorId: input.operadorId,
+
+      operadorNombreSnapshot: input.operadorNombre ?? null,
+
+      origen: OrigenOperacionPppoe.OPERADOR,
+
+      accion: AccionAuditoriaPppoe.HOJA_VISUALIZADA,
+
+      descripcion: 'Se visualizaron las credenciales PPPoE de la instalación.',
+
+      usuarioPppoeSnapshot: usuario,
+
+      perfilCodigoSnapshot: codigoPerfil,
+
+      datos: {
+        credencialesReveladas: true,
+      },
+
+      ipOrigen: input.ipOrigen ?? null,
+
+      userAgent: input.userAgent ?? null,
+    });
+  }
+}

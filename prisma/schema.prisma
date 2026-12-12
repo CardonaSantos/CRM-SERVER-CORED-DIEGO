@@ -1,0 +1,4486 @@
+/// ======================================================================
+/// CONFIGURACIÓN PRISMA
+/// ======================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL_CRM")
+}
+
+// comentario nuevo
+
+/// ======================================================================
+/// ÍNDICE DE SECCIONES (BUSCAR POR TAG EN VS CODE)
+///
+/// [01] Empresa, Usuarios, Caja y Proveedores
+/// [02] Geografía
+/// [03] Facturación - Configuración y Plantillas
+/// [04] Servicios
+/// [05] Clientes Internet y Relacionados
+/// [06] Media y Álbumes
+/// [07] Facturación - Operaciones
+/// [08] Rutas de Cobro
+/// [09] Soporte y Tickets
+/// [10] Asistencia / RRHH
+/// [11] Modelos de Prueba
+/// [12] Enumeraciones
+/// ======================================================================
+
+/// [01] Empresa, Usuarios, Caja y Proveedores
+model Empresa {
+  id                      Int                      @id @default(autoincrement())
+  nombre                  String                   @unique
+  direccion               String?
+  telefono                String?
+  pbx                     String?
+  correo                  String?
+  sitioWeb                String?
+  nit                     String?
+  logo1                   String?
+  logo2                   String?
+  logo3                   String?
+  creadoEn                DateTime                 @default(now())
+  actualizadoEn           DateTime                 @updatedAt
+  albumClientes           AlbumCliente[]
+  clientesInternet        ClienteInternet[]
+  ConfiguracionGlobal     ConfiguracionGlobal[]
+  Factura                 Factura[]
+  facturas                FacturaInternet[]
+  FacturacionZona         FacturacionZona[]
+  medias                  Media[]
+  plantillas              PlantillaMensaje[]
+  Proveedor               Proveedor[]
+  rutas                   Ruta[]
+  saldoCaja               SaldoCaja?
+  saldoEmpresa            SaldoEmpresa?
+  Servicio                Servicio[]
+  ServicioInternet        ServicioInternet[]
+  TicketSoporte           TicketSoporte[]
+  Ubicacion               Ubicacion[]
+  empleados               Usuario[]
+  notificaciones          Notificacion[]
+  Olt                     Olt[]
+  MikrotikRouter          MikrotikRouter[]
+  gastoOperativos         GastoOperativo[]
+  categoriaProductos      CategoriaProducto[]
+  productos               Producto[]
+  movimientoInventarios   MovimientoInventario[]
+  bodegas                 Bodega[]
+  prestamosHerramienta    PrestamoHerramienta[]
+  instalacionesCliente    ClienteInstalacion[]
+  desinstalacionesCliente ClienteDesinstalacion[]
+  historialEstadosCliente ClienteEstadoHistorial[]
+
+  accesosInternet ClienteAccesoInternet[]
+  cuentasPppoe    ClientePppoeCuenta[]
+
+  perfilesPppoeHomologados PppoePerfilHomologacion[]
+  operacionesPppoe         PppoeOperacion[]
+  auditoriasPppoe          PppoeAuditoria[]
+}
+
+model Usuario {
+  id                                       Int                    @id @default(autoincrement())
+  empresaId                                Int
+  nombre                                   String
+  correo                                   String                 @unique
+  telefono                                 String?
+  rol                                      RolUsuario
+  activo                                   Boolean                @default(true)
+  creadoEn                                 DateTime               @default(now())
+  actualizadoEn                            DateTime               @updatedAt
+  contrasena                               String
+  /// Borrado lógico: el correo pasa a `correoEliminado` y `correo` queda libre para reusarlo.
+  eliminadoEn                              DateTime?
+  eliminadoPorId                           Int?
+  correoEliminado                          String?
+  perfil                                   PerfilUsuario?
+  asistencias                              Asistencia[]           @relation("UsuarioAsistencias")
+  BoletaSoporte                            BoletaSoporte[]
+  clientesAsesorados                       ClienteInternet[]
+  facturasEliminadas                       FacturaEliminada[]
+  facturasCreadas                          FacturaInternet[]      @relation("FacturaInternetCreador")
+  facturasAsignadas                        FacturaRuta[]          @relation("AsignadorFacturaRuta")
+  facturasCobradas                         FacturaRuta[]          @relation("CobradorFacturaRuta")
+  archivosCargados                         Media[]
+  metasTecnico                             MetaTecnicoTicket[]    @relation("MetaTecnicoRelation")
+  MetaTickets                              MetaTickets[]
+  PagoFacturaInternet                      PagoFacturaInternet[]
+  RegistroCaja                             RegistroCaja[]
+  Ruta                                     Ruta[]
+  rutaTurnosComoCobrador                   RutaTurno[]
+  SeguimientoTicket                        SeguimientoTicket[]
+  ticketsCreados                           TicketSoporte[]        @relation("TicketCreador")
+  ticketsAsignados                         TicketSoporte[]        @relation("TicketTecnico")
+  ticketsSoporteTecnico                    TicketSoporteTecnico[]
+  empresa                                  Empresa                @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  clientesEliminados                       ClienteInternet[]      @relation("ClienteEliminadoPor")
+  notificacionesRecibidas                  NotificacionUsuario[]
+  notificacionesEnviadas                   Notificacion[]         @relation("NotificacionRemitente")
+  logsTiempo                               TicketTimeLog[]        @relation("LogTecnico")
+  creditosRegistrados                      Credito[]
+  pagosCredito                             PagoCredito[]
+  morasPagadas                             MoraCredito[]
+  ubicacionesHistoricas                    UbicacionTecnico[]
+  ubicacionActual                          UbicacionActual?
+  ticketReasignacionsDe                    TicketReasignacion[]   @relation("ReasignacionDe")
+  ticketReasignacionsA                     TicketReasignacion[]   @relation("ReasignacionA")
+  gastoOperativosRegistrados               GastoOperativo[]       @relation("GastosRegistrados")
+  gastoOperativosAprovados                 GastoOperativo[]       @relation("GastosAprobados")
+  ticketGastosAsignados                    TicketGasto[]          @relation("GastosAsignadosTecnico")
+  ticketGastosAprobados                    TicketGasto[]          @relation("GastosAsignadosPor")
+  movimientoInventarios                    MovimientoInventario[] @relation("MovimientosRealizados")
+  ticketReasignacions                      TicketReasignacion[]   @relation("QuienReasigno")
+  bodegas                                  Bodega[]               @relation("BodegaResponsable")
+  prestamosHerramientaTecnico              TicketHerramientaUso[] @relation("TicketHerramientaUsoTecnico")
+  prestamosHerramientaRecibidosComoTecnico PrestamoHerramienta[]  @relation("PrestamosHerramientaTecnico")
+  prestamosHerramientaEntregados           PrestamoHerramienta[]  @relation("PrestamosHerramientaEntregados")
+  prestamosHerramientaRecibidos            PrestamoHerramienta[]  @relation("PrestamosHerramientaRecibidos")
+
+  instalacionesAsesoradas  ClienteInstalacion[] @relation("InstalacionAsesor")
+  instalacionesCreadas     ClienteInstalacion[] @relation("InstalacionCreadoPor")
+  instalacionesCompletadas ClienteInstalacion[] @relation("InstalacionCompletadoPor")
+
+  desinstalacionesSolicitadas ClienteDesinstalacion[] @relation("DesinstalacionSolicitadoPor")
+  desinstalacionesEjecutadas  ClienteDesinstalacion[] @relation("DesinstalacionEjecutadoPor")
+  desinstalacionesCreadas     ClienteDesinstalacion[] @relation("DesinstalacionCreadoPor")
+
+  historialEstadosClienteCambiados ClienteEstadoHistorial[]       @relation("ClienteEstadoCambiadoPor")
+  clientesRestaurados              ClienteInternet[]              @relation("ClienteRestauradoPor")
+  clientesWhatsappDesactivados     ClienteInternet[]              @relation("ClienteWhatsappDesactivadoPor")
+  desinstalacionesComoTecnico      ClienteDesinstalacionTecnico[] @relation("DesinstalacionTecnicoUsuario")
+  instalacionesComoTecnico         ClienteInstalacionTecnico[]    @relation("InstalacionTecnicoUsuario")
+
+  desInstalacionSolicitud    ClienteDesinstalacionAutorizacion[] @relation("DesinstalacionAutorizacionSolicitadoPor")
+  desInstalacionAutorizacion ClienteDesinstalacionAutorizacion[] @relation("DesinstalacionAutorizacionAutorizadoPor")
+
+  cuentasPppoeGeneradas ClientePppoeCuenta[] @relation("PppoeCuentaGeneradaPor")
+
+  cuentasPppoeAdoptadas ClientePppoeCuenta[] @relation("PppoeCuentaAdoptadaPor")
+
+  accesosConfigurados ClienteAccesoConfiguracionTecnica[] @relation("AccesoConfiguradoPor")
+
+  perfilesPppoeHomologadosCreados PppoePerfilHomologacion[] @relation("PppoePerfilHomologacionCreadoPor")
+
+  perfilesPppoeHomologadosActualizados PppoePerfilHomologacion[] @relation("PppoePerfilHomologacionActualizadoPor")
+
+  operacionesPppoeIniciadas PppoeOperacion[] @relation("PppoeOperacionIniciadaPor")
+
+  operacionesPppoeReautenticadas PppoeOperacion[] @relation("PppoeOperacionReautenticadaPor")
+
+  auditoriasPppoeOperadas PppoeAuditoria[] @relation("PppoeAuditoriaOperador")
+
+  conformidadesTicketCreadas TicketConformidad[] @relation("TicketConformidadCreadaPor")
+
+  conformidadesTicketComoTecnico TicketConformidad[] @relation("TicketConformidadTecnicoAsignado")
+
+  firmasTicketComoUsuario TicketFirma[] @relation("TicketFirmaUsuario")
+
+  enlacesConformidadTicketCreados TicketConformidadEnlace[] @relation("TicketConformidadEnlaceCreadoPor")
+
+  sesionesTrackingTecnico TecnicoTrackingSesion[] @relation("TecnicoTrackingSesiones")
+
+  pushDispositivos UsuarioPushDispositivo[]
+
+  ticketHistorialCambios TicketSoporteHistorial[] @relation("TicketHistorialUsuario")
+
+  sesiones              SesionUsuario[]
+  intentosAutenticacion IntentoAutenticacion[]
+  campaniasMensaje      CampaniaMensaje[]      @relation("CampaniaMensajeCreadaPor")
+}
+
+// =====================================================================
+// AUTENTICACIÓN: sesiones, refresh tokens e intentos
+// =====================================================================
+
+enum PlataformaSesion {
+  WEB
+  ANDROID
+}
+
+/// Una sesión por login. Su id viaja en el access token (claim `sid`) y el
+/// guard la consulta en cada petición: revocarla corta el acceso aunque el
+/// JWT siga vigente. Doble TTL: inactividad (deslizante) y absoluto.
+/// Es también la "familia" de refresh tokens: reutilizar un refresh ya
+/// rotado revoca la sesión completa.
+model SesionUsuario {
+  id String @id @default(uuid())
+
+  usuarioId Int
+
+  plataforma PlataformaSesion @default(WEB)
+
+  /// Android: UsuarioPushDispositivo.instalacionId (estable por instalación).
+  instalacionId String?
+
+  ip        String?
+  userAgent String?
+
+  creadaEn          DateTime @default(now())
+  ultimaActividadEn DateTime @default(now())
+
+  /// Se extiende con cada refresh, nunca más allá de expiraAbsolutaEn.
+  expiraInactividadEn DateTime
+  expiraAbsolutaEn    DateTime
+
+  revocadaEn DateTime?
+
+  /// LOGOUT, REVOCADA_POR_USUARIO, REUTILIZACION_REFRESH,
+  /// USUARIO_DESACTIVADO, CONTRASENA_CAMBIADA... (texto libre a propósito:
+  /// agregar motivos no requiere migración).
+  motivoRevocacion String?
+
+  usuario       Usuario        @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([usuarioId, revocadaEn])
+}
+
+/// Refresh token opaco. Solo se guarda su hash SHA-256: el valor en claro
+/// existe únicamente en la respuesta al cliente.
+model RefreshToken {
+  id Int @id @default(autoincrement())
+
+  sesionId String
+
+  tokenHash String @unique
+
+  creadoEn DateTime @default(now())
+  expiraEn DateTime
+
+  /// Momento en que se canjeó (rotación). Volver a presentarlo después de
+  /// esto es reutilización: se revoca la sesión.
+  usadoEn DateTime?
+
+  reemplazadoPorId Int?
+
+  revocadoEn DateTime?
+
+  sesion SesionUsuario @relation(fields: [sesionId], references: [id], onDelete: Cascade)
+
+  @@index([sesionId])
+}
+
+/// Bitácora de intentos de autenticación (login, refresh, reautenticación).
+/// El correo intentado se guarda como hash SHA-256, nunca en claro.
+model IntentoAutenticacion {
+  id Int @id @default(autoincrement())
+
+  usuarioId Int?
+
+  correoHash String?
+
+  /// LOGIN, REFRESH, REAUTENTICACION
+  tipo String
+
+  exitoso Boolean
+
+  /// CREDENCIALES_INVALIDAS, USUARIO_INACTIVO, REFRESH_REUTILIZADO, ...
+  motivo String?
+
+  ip        String?
+  userAgent String?
+
+  creadoEn DateTime @default(now())
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([usuarioId, creadoEn])
+  @@index([ip, creadoEn])
+  /// Para la limpieza de la madrugada (90 días).
+  @@index([creadoEn])
+}
+
+model UsuarioPushDispositivo {
+  id Int @id @default(autoincrement())
+
+  usuarioId Int
+
+  /// Identificador generado por NOVA para esta instalación
+  /// de la aplicación. Permanece estable aunque FCM rote
+  /// el token.
+  instalacionId String @unique
+
+  /// Token nativo entregado por FCM/APNs.
+  /// No debe imprimirse en logs.
+  token String @unique
+
+  /// FCM por ahora. Dejamos String para no crear enums
+  /// innecesarios mientras Android es el único target.
+  proveedor String @default("FCM")
+
+  /// ANDROID actualmente; preparado para IOS posteriormente.
+  plataforma String @default("ANDROID")
+
+  /// Metadatos informativos, nunca usados como identidad.
+  nombreDispositivo String?
+  modeloDispositivo String?
+  versionApp        String?
+
+  activo Boolean @default(true)
+
+  /// SesionUsuario.id que registró el dispositivo: al revocarse la sesión
+  /// el dispositivo se desactiva. Null en registros anteriores.
+  sesionId String?
+
+  ultimoRegistroEn DateTime  @default(now())
+  revocadoEn       DateTime?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId, activo])
+  @@index([activo])
+  @@index([sesionId])
+}
+
+// model UbicacionTecnico {
+//   id            Int      @id @default(autoincrement())
+//   usuarioId     Int
+//   latitud       Float
+//   longitud      Float
+//   precision     Float?
+//   velocidad     Float?
+//   bateria       Int?
+//   creadoEn      DateTime @default(now())
+//   actualizadoEn DateTime @default(now())
+
+//   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+//   @@index([usuarioId])
+//   @@index([creadoEn])
+//   @@index([usuarioId, creadoEn])
+// }
+
+// model UbicacionActual {
+//   usuarioId     Int      @id
+//   latitud       Float
+//   longitud      Float
+//   precision     Float?
+//   velocidad     Float?
+//   bateria       Int?
+//   actualizadoEn DateTime @updatedAt
+
+//   usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+// }
+
+model PerfilUsuario {
+  id        Int @id @default(autoincrement())
+  usuarioId Int @unique
+
+  avatarUrl      String?
+  avatarKey      String?
+  avatarBucket   String?
+  avatarMimeType String?
+  avatarSize     Int?
+
+  portadaUrl      String?
+  portadaKey      String?
+  portadaBucket   String?
+  portadaMimeType String?
+  portadaSize     Int?
+
+  bio      String?
+  telefono String?
+
+  notificarWhatsApp Boolean @default(true)
+  notificarPush     Boolean @default(true)
+  notificarSonido   Boolean @default(true)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}
+
+model ConfiguracionGlobal {
+  id            Int      @id @default(autoincrement())
+  empresaId     Int
+  clave         String   @unique
+  valor         String
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+  empresa       Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+}
+
+model SaldoEmpresa {
+  id            Int      @id @default(autoincrement())
+  saldo         Float    @default(0)
+  egresos       Float    @default(0)
+  totalIngresos Float
+  empresaId     Int      @unique
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+  empresa       Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+}
+
+model SaldoCaja {
+  id            Int            @id @default(autoincrement())
+  saldo         Float          @default(0)
+  egreso        Float          @default(0)
+  totalIngresos Float
+  totalEgresos  Float
+  empresaId     Int            @unique
+  creadoEn      DateTime       @default(now())
+  actualizadoEn DateTime       @updatedAt
+  registrosCaja RegistroCaja[]
+  empresa       Empresa        @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+}
+
+model RegistroCaja {
+  id            Int        @id @default(autoincrement())
+  saldoInicial  Float
+  saldoFinal    Float
+  usuarioId     Int?
+  cajaId        Int?
+  creadoEn      DateTime   @default(now())
+  actualizadoEn DateTime   @updatedAt
+  caja          SaldoCaja? @relation(fields: [cajaId], references: [id])
+  usuario       Usuario?   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}
+
+model Proveedor {
+  id        Int     @id @default(autoincrement())
+  nombre    String
+  correo    String?
+  telefono  String?
+  direccion String?
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  movimientoInventarios MovimientoInventario[]
+}
+
+/// [02] Geografía
+model Departamento {
+  id         Int               @id @default(autoincrement())
+  nombre     String            @unique
+  clientes   ClienteInternet[]
+  municipios Municipio[]
+}
+
+model Municipio {
+  id             Int               @id @default(autoincrement())
+  nombre         String
+  departamentoId Int
+  clientes       ClienteInternet[]
+  departamento   Departamento      @relation(fields: [departamentoId], references: [id], onDelete: Cascade)
+  Sector         Sector[]
+
+  @@unique([nombre, departamentoId])
+}
+
+model Sector {
+  id             Int               @id @default(autoincrement())
+  nombre         String
+  descripcion    String?
+  municipioId    Int
+  creadoEn       DateTime          @default(now())
+  actualizadoEn  DateTime          @updatedAt
+  /// Borrado lógico: la fila nunca se borra.
+  eliminadoEn    DateTime?
+  eliminadoPorId Int?
+  clientes       ClienteInternet[]
+  municipio      Municipio         @relation(fields: [municipioId], references: [id], onDelete: Cascade)
+}
+
+model Ubicacion {
+  id        Int              @id @default(autoincrement())
+  creadoEn  DateTime         @default(now())
+  latitud   Float?
+  longitud  Float?
+  clienteId Int?             @unique
+  empresaId Int
+  cliente   ClienteInternet? @relation(fields: [clienteId], references: [id])
+  empresa   Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+}
+
+/// [03] Facturación - Configuración y Plantillas
+model FacturacionZona {
+  id                            Int               @id @default(autoincrement())
+  nombre                        String
+  empresaId                     Int
+  diaGeneracionFactura          Int
+  diaPago                       Int
+  diaRecordatorio               Int?
+  horaRecordatorio              String?
+  enviarRecordatorio            Boolean           @default(true)
+  diaCorte                      Int?
+  suspenderTrasFacturas         Int?
+  creadoEn                      DateTime          @default(now())
+  actualizadoEn                 DateTime          @updatedAt
+  diaSegundoRecordatorio        Int?
+  email                         Boolean           @default(false)
+  llamada                       Boolean           @default(false)
+  sms                           Boolean           @default(false)
+  telegram                      Boolean           @default(true)
+  whatsapp                      Boolean           @default(true)
+  enviarAvisoPago               Boolean           @default(true)
+  enviarRecordatorio1           Boolean           @default(true)
+  enviarRecordatorio2           Boolean           @default(true)
+  enviarRecordatorioGeneracion  Boolean           @default(true)
+  enviarSiTieneFacturasVencidas Boolean           @default(false)
+  /// Borrado lógico: la zona no se borra nunca de la base.
+  eliminadoEn                   DateTime?
+  eliminadoPorId                Int?
+  /// Días de gracia entre el aviso de mora y el corte. Reemplaza a diaCorte,
+  /// que se capturó como día del mes y se conserva solo como dato anterior.
+  diasGraciaCorte               Int?
+  /// Hasta dónde llega la cobranza automática en la zona.
+  modoCorte                     ModoCorteZona     @default(DESACTIVADO)
+  maxReintentosCorte            Int               @default(3)
+  /// Última vez que se cambió la configuración de corte, y quién.
+  corteConfiguradoPorId         Int?
+  corteConfiguradoEn            DateTime?
+  /// Desde cuándo la zona está en su modo de corte actual (C18: un mes en SOLO_LISTA).
+  modoCorteDesde                DateTime?
+  clientes                      ClienteInternet[]
+  facturas                      FacturaInternet[]
+  casosMora                     CasoMora[]
+  lotesCorte                    LoteCorte[]
+  empresa                       Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+}
+
+model PlantillaMensaje {
+  id            Int           @id @default(autoincrement())
+  nombre        String
+  tipo          TipoPlantilla
+  body          String
+  empresaId     Int
+  creadoEn      DateTime      @default(now())
+  actualizadoEn DateTime      @updatedAt
+  empresa       Empresa       @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+}
+
+model PlantillaContrato {
+  id            Int      @id @default(autoincrement())
+  nombre        String
+  body          String
+  empresaId     Int
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+/// [04] Servicios
+model TipoServicio {
+  id            Int            @id @default(autoincrement())
+  nombre        String         @unique
+  descripcion   String?
+  estado        EstadoServicio @default(ACTIVO)
+  creadoEn      DateTime       @default(now())
+  actualizadoEn DateTime       @updatedAt
+  servicios     Servicio[]
+}
+
+model Servicio {
+  id              Int               @id @default(autoincrement())
+  nombre          String
+  descripcion     String?
+  precio          Float
+  estado          EstadoServicio    @default(ACTIVO)
+  tipoServicioId  Int?
+  empresaId       Int
+  creadoEn        DateTime          @default(now())
+  actualizadoEn   DateTime          @updatedAt
+  /// Borrado lógico: la fila nunca se borra.
+  eliminadoEn     DateTime?
+  eliminadoPorId  Int?
+  clientes        ClienteServicio[]
+  FacturaServicio FacturaServicio[]
+  empresa         Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  tipoServicio    TipoServicio?     @relation(fields: [tipoServicioId], references: [id], onDelete: Restrict)
+}
+
+model ServicioInternet {
+  id             Int               @id @default(autoincrement())
+  nombre         String
+  velocidad      String?
+  precio         Float
+  estado         EstadoServicio    @default(ACTIVO)
+  creadoEn       DateTime          @default(now())
+  actualizadoEn  DateTime          @updatedAt
+  /// Borrado lógico: la fila nunca se borra.
+  eliminadoEn    DateTime?
+  eliminadoPorId Int?
+  empresaId      Int
+  clientes       ClienteInternet[]
+  empresa        Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  instalacionesCliente    ClienteInstalacion[]
+  desinstalacionesCliente ClienteDesinstalacion[]
+
+  accesosInternet          ClienteAccesoInternet[]
+  perfilesPppoeHomologados PppoePerfilHomologacion[]
+}
+
+/// [05] Clientes Internet y Relacionados
+model ClienteInternet {
+  // Identidad
+  id                         Int                    @id @default(autoincrement())
+  empresaId                  Int?
+  asesorId                   Int?
+  // Información personal
+  nombre                     String
+  apellidos                  String?
+  dpi                        String?
+  observaciones              String?
+  nota                       String?
+  // Información de contacto
+  telefono                   String?
+  direccion                  String?
+  contactoReferenciaNombre   String?
+  contactoReferenciaTelefono String?
+  // Servicio y red
+  contrasenaWifi             String?
+  ssidRouter                 String?
+  fechaInstalacion           DateTime?
+  servicioInternetId         Int?
+  sectorId                   Int?
+  // Opciones y flags
+  enviarRecordatorio         Boolean                @default(true)
+  isEliminado                Boolean                @default(false)
+  eliminadoEn                DateTime?
+  // ESTADO DE SERVICIO-CLIENTE Y COBRANZA =>
+  estadoCliente              EstadoCliente
+  estadoCobranza             EstadoCobranzaCliente  @default(AL_DIA)
+  // Geografía
+  municipioId                Int?
+  departamentoId             Int?
+  facturacionZonaId          Int?
+  //Optico
+  mikrotikRouterId           Int?
+  MikrotikRouter             MikrotikRouter?        @relation(fields: [mikrotikRouterId], references: [id])
+  estadoServicioMikrotik     EstadoServicioMikrotik @default(SIN_MIKROTIK)
+
+  //BUSQUEDA
+  searchNombre   String?
+  // Metadatos
+  creadoEn       DateTime  @default(now())
+  actualizadoEn  DateTime  @updatedAt
+  desinstaladoEn DateTime?
+
+  // Relaciones principales
+  empresa                  Empresa?                  @relation(fields: [empresaId], references: [id])
+  asesor                   Usuario?                  @relation(fields: [asesorId], references: [id])
+  departamento             Departamento?             @relation(fields: [departamentoId], references: [id])
+  municipio                Municipio?                @relation(fields: [municipioId], references: [id])
+  facturacionZona          FacturacionZona?          @relation(fields: [facturacionZonaId], references: [id])
+  sector                   Sector?                   @relation(fields: [sectorId], references: [id])
+  servicioInternet         ServicioInternet?         @relation(fields: [servicioInternetId], references: [id])
+  // Relaciones de datos / hijos
+  albumClientes            AlbumCliente[]
+  clienteServicios         ClienteServicio[]
+  CobroRuta                CobroRuta[]
+  ContratoFisico           ContratoFisico?
+  ContratoServicioInternet ContratoServicioInternet? @relation("ContratoCliente")
+  factura                  Factura[]
+  facturaInternet          FacturaInternet[]
+  fotos                    Fotos[]
+  IP                       IP?
+  Lead                     Lead[]
+  medias                   Media[]
+  pagoFactura              PagoFactura[]
+  PagoFacturaInternet      PagoFacturaInternet[]
+  RecordatorioPago         RecordatorioPago[]
+  ticketSoporte            TicketSoporte[]
+  ubicacion                Ubicacion?
+  saldoCliente             saldoCliente?
+  ruta                     Ruta[]                    @relation("ClienteInternetToRuta")
+  eliminadoPorId           Int?
+  eliminadoPor             Usuario?                  @relation("ClienteEliminadoPor", fields: [eliminadoPorId], references: [id], onDelete: SetNull)
+
+  creditos          Credito[]
+  expediente        ClienteExpediente? //DE CREDITO
+  documentosCredito DocumentoCredito[]
+
+  serialProductos SerialProducto[]
+
+  instalaciones         ClienteInstalacion[]
+  desinstalaciones      ClienteDesinstalacion[]
+  historialEstados      ClienteEstadoHistorial[]
+  // Contactos adicionales al teléfono principal y la referencia
+  contactos             ClienteContacto[]
+  // ACCESOS A INTERNET Y CONFIGS
+  accesosInternet       ClienteAccesoInternet[]
+  // Soft delete / restauración
+  motivoEliminacion     String?
+  comentarioEliminacion String?
+  restauradoEn          DateTime?
+  restauradoPorId       Int?
+  restauradoPor         Usuario?                 @relation("ClienteRestauradoPor", fields: [restauradoPorId], references: [id], onDelete: SetNull)
+
+  // WhatsApp
+  whatsappActivo            Boolean   @default(true)
+  whatsappDesactivadoEn     DateTime?
+  whatsappDesactivadoPorId  Int?
+  motivoWhatsappDesactivado String?
+  whatsappDesactivadoPor    Usuario?  @relation("ClienteWhatsappDesactivadoPor", fields: [whatsappDesactivadoPorId], references: [id], onDelete: SetNull)
+
+  auditoriasPppoe PppoeAuditoria[]
+
+  conformidadesTicket TicketConformidad[]
+  enviosCampania      EnvioCampaniaMensaje[]
+
+  // Exclusión del corte automático por mora
+  excluirCorteAutomatico Boolean               @default(false)
+  motivoExclusionCorte   String?
+  excluidoCortePorId     Int?
+  excluidoCorteEn        DateTime?
+  comunicaciones         ComunicacionCliente[]
+  casosMora              CasoMora[]
+  renglonesCorte         RenglonCorte[]
+
+  @@index([empresaId, isEliminado])
+  @@index([empresaId, estadoCliente])
+  @@index([restauradoPorId])
+  @@index([whatsappDesactivadoPorId])
+}
+
+// UBICACION Y ASISTENCIA
+
+/// ======================================================================
+/// PROPUESTA CORE - ASISTENCIA + TRACKING TECNICO
+/// SERVER_CRM_NOVA / rama refinaciones-agosto
+///
+/// IMPORTANTE:
+/// - Este archivo NO reemplaza schema.prisma.
+/// - Contiene únicamente los cambios/adiciones propuestos.
+/// - Se conserva la estructura actual de Asistencia, UbicacionTecnico
+///   y UbicacionActual para evitar romper contratos existentes.
+/// ======================================================================
+
+/// ----------------------------------------------------------------------
+/// 1) ENUM NUEVO
+/// ----------------------------------------------------------------------
+
+enum EstadoTrackingTecnico {
+  ACTIVA
+  FINALIZADA
+  EXPIRADA
+}
+
+/// ----------------------------------------------------------------------
+/// 2) MODELO NUEVO: UNA FILA POR CADA ENCENDIDO DEL TRACKER
+/// ----------------------------------------------------------------------
+
+model TecnicoTrackingSesion {
+  id Int @id @default(autoincrement())
+
+  tecnicoId    Int
+  asistenciaId Int?
+
+  iniciadoEn        DateTime  @default(now())
+  finalizadoEn      DateTime?
+  ultimoHeartbeatEn DateTime  @default(now())
+
+  estado EstadoTrackingTecnico @default(ACTIVA)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  tecnico Usuario @relation("TecnicoTrackingSesiones", fields: [tecnicoId], references: [id], onDelete: Cascade)
+
+  asistencia Asistencia? @relation(fields: [asistenciaId], references: [id], onDelete: SetNull)
+
+  ubicaciones UbicacionTecnico[]
+
+  // Buscar rápidamente sesiones de un técnico y reconstruir su jornada.
+  @@index([tecnicoId, iniciadoEn])
+  // Buscar la sesión activa de un técnico.
+  @@index([tecnicoId, estado])
+  // Detectar sesiones ACTIVA cuyo heartbeat dejó de llegar.
+  @@index([estado, ultimoHeartbeatEn])
+  // Reportería por asistencia/día.
+  @@index([asistenciaId, iniciadoEn])
+}
+
+/// ----------------------------------------------------------------------
+/// 3) USUARIO EXISTENTE
+///
+/// AGREGAR solamente esta relación dentro de model Usuario.
+/// No modificar las relaciones actuales.
+/// ----------------------------------------------------------------------
+
+/// ----------------------------------------------------------------------
+/// 4) ASISTENCIA EXISTENTE
+///
+/// CONSERVAR los campos actuales.
+//  AGREGAR la relación y el índice por fecha.
+//  No se crea una segunda tabla AsistenciaLaboralTecnico.
+/// ----------------------------------------------------------------------
+
+model Asistencia {
+  id              Int       @id @default(autoincrement())
+  usuarioId       Int
+  fecha           DateTime
+  horaEntrada     DateTime
+  horaSalida      DateTime?
+  minutosTarde    Int?
+  trabajoCompleto Boolean   @default(false)
+  creadoEn        DateTime? @default(now())
+  actualizadoEn   DateTime  @updatedAt
+
+  usuario Usuario @relation("UsuarioAsistencias", fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  // NUEVO
+  sesionesTracking TecnicoTrackingSesion[]
+
+  @@unique([usuarioId, fecha])
+  // Se conserva el índice actual aunque el unique ya cubra el prefijo.
+  @@index([usuarioId, fecha])
+  // NUEVO: útil para reportes diarios/rangos sobre todos los técnicos.
+  @@index([fecha])
+}
+
+/// ----------------------------------------------------------------------
+/// 5) UBICACIONTECNICO EXISTENTE
+///
+/// Esta tabla pasa a ser el historial/breadcrumb GPS.
+/// Se conservan TODOS los campos actuales para no romper consumidores.
+///
+/// AGREGAR:
+//  - sesionTrackingId Int?
+//  - capturadoEn DateTime?
+//  - sesionTracking relation
+//  - index [sesionTrackingId, capturadoEn]
+///
+/// capturadoEn se deja nullable inicialmente para que registros históricos
+/// existentes sigan siendo válidos. En nuevas escrituras debe poblarse.
+/// Para registros legacy, la reportería puede usar creadoEn como fallback.
+/// ----------------------------------------------------------------------
+
+model UbicacionTecnico {
+  id        Int @id @default(autoincrement())
+  usuarioId Int
+
+  // NUEVO
+  sesionTrackingId Int?
+
+  latitud   Float
+  longitud  Float
+  precision Float?
+  velocidad Float?
+  bateria   Int?
+
+  // NUEVO:
+  // momento lógico en que el teléfono capturó la posición.
+  capturadoEn DateTime?
+
+  // EXISTENTES:
+  // creadoEn continúa representando el momento de persistencia en servidor.
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @default(now())
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  // NUEVO
+  sesionTracking TecnicoTrackingSesion? @relation(fields: [sesionTrackingId], references: [id], onDelete: SetNull)
+
+  @@index([usuarioId])
+  @@index([creadoEn])
+  @@index([usuarioId, creadoEn])
+  // NUEVO
+  @@index([sesionTrackingId, capturadoEn])
+}
+
+/// ----------------------------------------------------------------------
+/// 6) UBICACIONACTUAL EXISTENTE
+///
+/// NO CAMBIAR.
+/// Continúa siendo el snapshot operacional de la última ubicación conocida.
+/// ----------------------------------------------------------------------
+
+model UbicacionActual {
+  usuarioId     Int      @id
+  latitud       Float
+  longitud      Float
+  precision     Float?
+  velocidad     Float?
+  bateria       Int?
+  actualizadoEn DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+}
+
+/// ======================================================================
+/// REGLAS DE DATOS PARA LA IMPLEMENTACION
+/// ======================================================================
+///
+/// 1. Un encendido del tracker => una TecnicoTrackingSesion nueva.
+/// 2. Apagar el tracker NO elimina/reabre sesiones anteriores.
+/// 3. Cada ubicación recibida:
+///      - INSERT en UbicacionTecnico
+///      - UPSERT en UbicacionActual
+///      - UPDATE TecnicoTrackingSesion.ultimoHeartbeatEn
+/// 4. FINALIZADA:
+///      cierre explícito del tracker.
+/// 5. EXPIRADA:
+///      el backend detectó ausencia prolongada de heartbeat.
+///      finalizadoEn debe usar el último instante confiable, no el momento
+///      en que un cron descubrió la expiración.
+/// 6. NO_INICIADO no se persiste:
+///      se deriva cuando el técnico no posee sesión en el período esperado.
+/// 7. Métricas como duración, cantidad de sesiones, cobertura, interrupciones,
+///    puntos GPS y porcentajes se CALCULAN en reportería; no se duplican
+///    como columnas persistidas.
+/// ======================================================================
+
+model ClienteAccesoInternet {
+  id Int @id @default(autoincrement())
+
+  empresaId Int
+  clienteId Int
+
+  servicioInternetId Int?
+
+  tecnologia          TecnologiaAccesoInternet
+  metodoAutenticacion MetodoAutenticacionInternet
+  estado              EstadoAccesoInternet        @default(PENDIENTE)
+
+  activadoEn   DateTime?
+  suspendidoEn DateTime?
+  dadoDeBajaEn DateTime?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  cliente ClienteInternet @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+
+  servicioInternet ServicioInternet? @relation(fields: [servicioInternetId], references: [id], onDelete: SetNull)
+
+  instalaciones ClienteInstalacionAcceso[]
+  cuentaPppoe   ClientePppoeCuenta?
+
+  equipos              ClienteAccesoEquipo[]
+  configuracionTecnica ClienteAccesoConfiguracionTecnica?
+
+  desinstalaciones ClienteDesinstalacion[]
+  auditoriasPppoe  PppoeAuditoria[]
+
+  @@index([empresaId, clienteId])
+  @@index([empresaId, estado])
+  @@index([servicioInternetId])
+}
+
+model ClienteInstalacionAcceso {
+  id Int @id @default(autoincrement())
+
+  instalacionId    Int @unique
+  accesoInternetId Int
+
+  accion AccionInstalacionAcceso
+
+  creadoEn DateTime @default(now())
+
+  instalacion ClienteInstalacion @relation(fields: [instalacionId], references: [id], onDelete: Cascade)
+
+  accesoInternet ClienteAccesoInternet @relation(fields: [accesoInternetId], references: [id], onDelete: Restrict)
+
+  @@index([accesoInternetId])
+}
+
+model ClientePppoeCuenta {
+  id Int @id @default(autoincrement())
+
+  empresaId        Int
+  accesoInternetId Int @unique
+
+  perfilHomologacionId Int
+
+  usuario String
+
+  secretoCifrado String
+  secretoIv      String
+  secretoAuthTag String
+  versionClave   Int    @default(1)
+
+  estado EstadoCuentaPppoe @default(PENDIENTE_ACTIVACION)
+
+  generadoPorId Int?
+  adoptadoPorId Int?
+
+  generadoEn     DateTime  @default(now())
+  secretCreadoEn DateTime?
+  activadoEn     DateTime?
+  suspendidoEn   DateTime?
+  eliminadoEn    DateTime?
+
+  adoptadoEn DateTime?
+
+  ultimaSincronizacionEn DateTime?
+  ultimoError            String?
+
+  actualizadoEn DateTime @updatedAt
+
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  accesoInternet ClienteAccesoInternet @relation(fields: [accesoInternetId], references: [id], onDelete: Restrict)
+
+  perfilHomologacion PppoePerfilHomologacion @relation(fields: [perfilHomologacionId], references: [id], onDelete: Restrict)
+
+  generadoPor Usuario? @relation("PppoeCuentaGeneradaPor", fields: [generadoPorId], references: [id], onDelete: Restrict)
+
+  adoptadoPor Usuario? @relation("PppoeCuentaAdoptadaPor", fields: [adoptadoPorId], references: [id], onDelete: Restrict)
+
+  operaciones PppoeOperacion[]
+  auditorias  PppoeAuditoria[]
+
+  /// El usuario puede repetirse entre ciclos históricos finalizados.
+  /// La unicidad de cuentas vigentes se protege en PostgreSQL mediante
+  /// un índice único parcial definido en la migración correspondiente.
+  @@index([empresaId, usuario])
+  @@index([empresaId, estado])
+  @@index([perfilHomologacionId])
+  @@index([generadoPorId])
+  @@index([adoptadoPorId])
+  @@index([empresaId, adoptadoEn])
+}
+
+model PppoeOperacion {
+  id Int @id @default(autoincrement())
+
+  // ==========================================================
+  // CONTEXTO PRINCIPAL
+  // ==========================================================
+
+  empresaId            Int
+  cuentaPppoeId        Int
+  mikrotikRouterId     Int
+  perfilHomologacionId Int?
+
+  instalacionId    Int?
+  desinstalacionId Int?
+
+  // ==========================================================
+  // REINTENTOS E IDEMPOTENCIA
+  // ==========================================================
+
+  reintentoDeId Int?
+  numeroIntento Int  @default(1)
+
+  claveIdempotencia String
+
+  // ==========================================================
+  // CLASIFICACIÓN
+  // ==========================================================
+
+  tipo   TipoOperacionPppoe
+  origen OrigenOperacionPppoe
+  canal  CanalOperacionPppoe  @default(SSH)
+  estado EstadoOperacionPppoe @default(PENDIENTE)
+
+  // ==========================================================
+  // RESPONSABLE Y AUTORIZACIÓN
+  // ==========================================================
+
+  iniciadoPorId      Int?
+  reautenticadoPorId Int?
+
+  requiereReautenticacion Boolean   @default(false)
+  reautenticacionExitosa  Boolean?
+  reautenticadoEn         DateTime?
+
+  // ==========================================================
+  // CONTEXTO HISTÓRICO NO SENSIBLE
+  // ==========================================================
+
+  usuarioPppoeSnapshot String
+  codigoPerfilSnapshot String?
+  routerHostSnapshot   String?
+  routerPuertoSnapshot Int?
+
+  // ==========================================================
+  // RESULTADO
+  // ==========================================================
+
+  motivo String?
+
+  resultado Json?
+
+  errorCodigo  String?
+  errorMensaje String?
+
+  // ==========================================================
+  // TIEMPOS
+  // ==========================================================
+
+  iniciadoEn   DateTime?
+  finalizadoEn DateTime?
+  canceladoEn  DateTime?
+
+  duracionMs Int?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  // ==========================================================
+  // RELACIONES PRINCIPALES
+  // ==========================================================
+
+  empresa Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  cuentaPppoe ClientePppoeCuenta @relation(fields: [cuentaPppoeId], references: [id], onDelete: Restrict)
+
+  mikrotikRouter MikrotikRouter @relation(fields: [mikrotikRouterId], references: [id], onDelete: Restrict)
+
+  perfilHomologacion PppoePerfilHomologacion? @relation(fields: [perfilHomologacionId], references: [id], onDelete: Restrict)
+
+  instalacion ClienteInstalacion? @relation(fields: [instalacionId], references: [id], onDelete: Restrict)
+
+  desinstalacion ClienteDesinstalacion? @relation(fields: [desinstalacionId], references: [id], onDelete: Restrict)
+
+  iniciadoPor Usuario? @relation("PppoeOperacionIniciadaPor", fields: [iniciadoPorId], references: [id], onDelete: Restrict)
+
+  reautenticadoPor Usuario? @relation("PppoeOperacionReautenticadaPor", fields: [reautenticadoPorId], references: [id], onDelete: Restrict)
+
+  // ==========================================================
+  // CADENA DE REINTENTOS
+  // ==========================================================
+
+  reintentoDe PppoeOperacion? @relation("PppoeOperacionReintentos", fields: [reintentoDeId], references: [id], onDelete: SetNull)
+
+  reintentos PppoeOperacion[] @relation("PppoeOperacionReintentos")
+
+  // ==========================================================
+  // TRAZABILIDAD
+  // ==========================================================
+
+  pasos      PppoeOperacionPaso[]
+  auditorias PppoeAuditoria[]
+
+  // ==========================================================
+  // RESTRICCIONES E ÍNDICES
+  // ==========================================================
+
+  @@unique([empresaId, claveIdempotencia])
+  @@index([empresaId, creadoEn])
+  @@index([cuentaPppoeId, creadoEn])
+  @@index([mikrotikRouterId, creadoEn])
+  @@index([perfilHomologacionId])
+  @@index([instalacionId])
+  @@index([desinstalacionId])
+  @@index([reintentoDeId])
+  @@index([tipo, estado, creadoEn])
+  @@index([canal, creadoEn])
+  @@index([iniciadoPorId])
+  @@index([reautenticadoPorId])
+}
+
+model PppoeOperacionPaso {
+  id Int @id @default(autoincrement())
+
+  operacionId Int
+
+  tipo   TipoPasoPppoe
+  orden  Int
+  estado EstadoPasoPppoe @default(PENDIENTE)
+
+  comandoSanitizado   String?
+  respuestaSanitizada String?
+
+  errorCodigo  String?
+  errorMensaje String?
+
+  iniciadoEn   DateTime?
+  finalizadoEn DateTime?
+
+  duracionMs Int?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  operacion PppoeOperacion @relation(fields: [operacionId], references: [id], onDelete: Restrict)
+
+  @@unique([operacionId, orden])
+  @@index([operacionId, estado])
+  @@index([operacionId, tipo])
+}
+
+model PppoeAuditoria {
+  id Int @id @default(autoincrement())
+
+  empresaId Int
+
+  clienteId            Int?
+  accesoInternetId     Int?
+  cuentaPppoeId        Int?
+  perfilHomologacionId Int?
+
+  instalacionId    Int?
+  desinstalacionId Int?
+  operacionId      Int?
+
+  operadorId Int?
+
+  origen OrigenOperacionPppoe
+  accion AccionAuditoriaPppoe
+
+  descripcion String
+
+  estadoCuentaAnterior EstadoCuentaPppoe?
+  estadoCuentaNuevo    EstadoCuentaPppoe?
+
+  usuarioPppoeSnapshot   String?
+  perfilCodigoSnapshot   String?
+  operadorNombreSnapshot String?
+
+  datos Json?
+
+  ipOrigen  String?
+  userAgent String?
+
+  creadoEn DateTime @default(now())
+
+  empresa            Empresa                  @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  cliente            ClienteInternet?         @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  accesoInternet     ClienteAccesoInternet?   @relation(fields: [accesoInternetId], references: [id], onDelete: Restrict)
+  cuentaPppoe        ClientePppoeCuenta?      @relation(fields: [cuentaPppoeId], references: [id], onDelete: Restrict)
+  perfilHomologacion PppoePerfilHomologacion? @relation(fields: [perfilHomologacionId], references: [id], onDelete: Restrict)
+  instalacion        ClienteInstalacion?      @relation(fields: [instalacionId], references: [id], onDelete: Restrict)
+  desinstalacion     ClienteDesinstalacion?   @relation(fields: [desinstalacionId], references: [id], onDelete: Restrict)
+  operacion          PppoeOperacion?          @relation(fields: [operacionId], references: [id], onDelete: Restrict)
+  operador           Usuario?                 @relation("PppoeAuditoriaOperador", fields: [operadorId], references: [id], onDelete: Restrict)
+
+  @@index([empresaId, creadoEn])
+  @@index([clienteId, creadoEn])
+  @@index([accesoInternetId, creadoEn])
+  @@index([cuentaPppoeId, creadoEn])
+  @@index([perfilHomologacionId, creadoEn])
+  @@index([instalacionId, creadoEn])
+  @@index([desinstalacionId, creadoEn])
+  @@index([operacionId])
+  @@index([operadorId, creadoEn])
+  @@index([accion, creadoEn])
+}
+
+// FLUJOS DE PPOE
+
+model ClienteAccesoEquipo {
+  id Int @id @default(autoincrement())
+
+  accesoInternetId Int
+
+  productoId       Int
+  serialProductoId Int?
+
+  instalacionAsignacionId Int?
+  instalacionRetiroId     Int?
+
+  modoOperacion ModoOperacionEquipo?
+
+  rol RolEquipoAcceso
+
+  ipGestion String?
+
+  asignadoEn DateTime  @default(now())
+  retiradoEn DateTime?
+
+  activo Boolean @default(true)
+
+  observaciones String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  accesoInternet ClienteAccesoInternet @relation(fields: [accesoInternetId], references: [id], onDelete: Restrict)
+
+  producto Producto @relation(fields: [productoId], references: [id], onDelete: Restrict)
+
+  serialProducto SerialProducto? @relation(fields: [serialProductoId], references: [id], onDelete: Restrict)
+
+  instalacionAsignacion ClienteInstalacion? @relation("AccesoEquipoInstalacionAsignacion", fields: [instalacionAsignacionId], references: [id], onDelete: SetNull)
+
+  instalacionRetiro ClienteInstalacion? @relation("AccesoEquipoInstalacionRetiro", fields: [instalacionRetiroId], references: [id], onDelete: SetNull)
+
+  // configuracionesWifi ClienteAccesoWifi[]
+  retiroDesinstalacion ClienteDesinstalacionEquipo?
+
+  @@index([accesoInternetId, activo])
+  @@index([productoId])
+  @@index([serialProductoId])
+  @@index([instalacionAsignacionId])
+  @@index([instalacionRetiroId])
+}
+
+model PppoePerfilHomologacion {
+  id Int @id @default(autoincrement())
+
+  empresaId          Int
+  mikrotikRouterId   Int
+  servicioInternetId Int
+
+  codigoPerfil String
+
+  activo Boolean @default(true)
+
+  creadoPorId      Int?
+  actualizadoPorId Int?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  empresa          Empresa          @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+  mikrotikRouter   MikrotikRouter   @relation(fields: [mikrotikRouterId], references: [id], onDelete: Restrict)
+  servicioInternet ServicioInternet @relation(fields: [servicioInternetId], references: [id], onDelete: Restrict)
+
+  cuentas    ClientePppoeCuenta[]
+  auditorias PppoeAuditoria[]
+
+  creadoPor Usuario? @relation("PppoePerfilHomologacionCreadoPor", fields: [creadoPorId], references: [id], onDelete: Restrict)
+
+  actualizadoPor  Usuario?         @relation("PppoePerfilHomologacionActualizadoPor", fields: [actualizadoPorId], references: [id], onDelete: Restrict)
+  pppoeOperacions PppoeOperacion[]
+
+  @@unique([mikrotikRouterId, servicioInternetId])
+  @@unique([mikrotikRouterId, codigoPerfil])
+  @@index([empresaId, activo])
+  @@index([servicioInternetId])
+  @@index([creadoPorId])
+  @@index([actualizadoPorId])
+}
+
+model ClienteAccesoConfiguracionTecnica {
+  id Int @id @default(autoincrement())
+
+  accesoInternetId Int  @unique
+  instalacionId    Int?
+
+  potenciaOpticaRxDbm Decimal? @db.Decimal(6, 2)
+  senalInalambricaDbm Decimal? @db.Decimal(6, 2)
+
+  ssid                    String?
+  contrasenaWifiProtegida String?
+  bandaWifi               BandaWifi?
+  canal                   Int?
+  anchoCanalMhz           Int?
+
+  ipv4 String?
+  ipv6 String?
+
+  gateway       String?
+  dnsPrimario   String?
+  dnsSecundario String?
+
+  observaciones String?
+
+  configuradoPorId Int?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  accesoInternet ClienteAccesoInternet @relation(fields: [accesoInternetId], references: [id], onDelete: Restrict)
+  instalacion    ClienteInstalacion?   @relation(fields: [instalacionId], references: [id], onDelete: SetNull)
+  configuradoPor Usuario?              @relation("AccesoConfiguradoPor", fields: [configuradoPorId], references: [id], onDelete: SetNull)
+
+  @@index([instalacionId])
+  @@index([configuradoPorId])
+}
+
+model IP {
+  id          Int              @id @default(autoincrement())
+  direccionIp String?          @default("192.168.1.1")
+  clienteId   Int?             @unique
+  gateway     String?          @default("192.168.1.1")
+  mascara     String?          @default("255.255.255.0")
+  cliente     ClienteInternet? @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+}
+
+model Fotos {
+  id            Int             @id @default(autoincrement())
+  nombreFoto    String
+  url           String?
+  clienteId     Int
+  creadoEn      DateTime        @default(now())
+  actualizadoEn DateTime        @updatedAt
+  cliente       ClienteInternet @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+}
+
+model saldoCliente {
+  id             Int             @id @default(autoincrement())
+  saldoPendiente Float?          @default(0)
+  saldoFavor     Float?          @default(0)
+  totalPagos     Float?          @default(0)
+  clienteId      Int             @unique
+  creadoEn       DateTime        @default(now())
+  actualizadoEn  DateTime        @updatedAt
+  ultimoPago     DateTime?
+  cliente        ClienteInternet @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+}
+
+model ContratoFisico {
+  id              Int              @id @default(autoincrement())
+  clienteId       Int?             @unique
+  idContrato      String           @unique
+  fechaFirma      DateTime?        @default(now())
+  archivoContrato String?
+  creadoEn        DateTime?        @default(now())
+  actualizadoEn   DateTime         @updatedAt
+  observaciones   String?
+  comentario      String?
+  mediaId         Int?
+  cliente         ClienteInternet? @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  media           Media?           @relation(fields: [mediaId], references: [id])
+}
+
+model ContratoServicioInternet {
+  id                         Int             @id @default(autoincrement())
+  clienteId                  Int             @unique
+  fechaInstalacionProgramada DateTime?
+  costoInstalacion           Float?
+  fechaPago                  DateTime?
+  observaciones              String?
+  creadoEn                   DateTime        @default(now())
+  actualizadoEn              DateTime        @updatedAt
+  cliente                    ClienteInternet @relation("ContratoCliente", fields: [clienteId], references: [id], onDelete: Cascade)
+}
+
+model ClienteServicio {
+  id            Int                   @id @default(autoincrement())
+  clienteId     Int
+  servicioId    Int
+  fechaInicio   DateTime              @default(now())
+  fechaFin      DateTime?
+  estado        EstadoClienteServicio @default(ACTIVO)
+  creadoEn      DateTime              @default(now())
+  actualizadoEn DateTime              @updatedAt
+  cliente       ClienteInternet       @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  servicio      Servicio              @relation(fields: [servicioId], references: [id], onDelete: Cascade)
+}
+
+model Lead {
+  id        Int              @id @default(autoincrement())
+  nombre    String
+  correo    String?
+  telefono  String?
+  fuente    String
+  estado    String
+  creadoEn  DateTime         @default(now())
+  clienteId Int?
+  cliente   ClienteInternet? @relation(fields: [clienteId], references: [id])
+}
+
+/// [06] Media y Álbumes
+/// /////////////////////////////////////////////////////////////////////////////
+/// /////////////////////////////////////////////////////////////////////////////
+model Media {
+  id              Int              @id @default(autoincrement())
+  empresaId       Int
+  clienteId       Int?
+  albumId         Int?
+  subidoPorId     Int?
+  categoria       CategoriaMedia   @default(CLIENTE_GENERAL)
+  tipo            TipoMedia
+  estado          EstadoMedia      @default(PENDIENTE)
+  bucket          String?
+  region          String?
+  key             String
+  cdnUrl          String?
+  mimeType        String?
+  extension       String?
+  tamanioBytes    BigInt?
+  ancho           Int?
+  alto            Int?
+  duracionSeg     Int?
+  checksumSha256  String?          @db.VarChar(64)
+  titulo          String?
+  descripcion     String?
+  etiqueta        String?
+  orden           Int              @default(0)
+  tomadoEn        DateTime?
+  publico         Boolean          @default(false)
+  eliminadoEn     DateTime?
+  metadatos       Json?
+  creadoEn        DateTime         @default(now())
+  actualizadoEn   DateTime         @updatedAt
+  notas           String?
+  portadaDe       AlbumCliente[]   @relation("PortadaAlbum")
+  contratoFisicos ContratoFisico[]
+  album           AlbumCliente?    @relation("AlbumMedias", fields: [albumId], references: [id])
+  cliente         ClienteInternet? @relation(fields: [clienteId], references: [id])
+  empresa         Empresa          @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  subidoPor       Usuario?         @relation(fields: [subidoPorId], references: [id])
+
+  evidenciasEntregaHerramienta    PrestamoHerramienta[] @relation("EvidenciaEntregaHerramienta")
+  evidenciasDevolucionHerramienta PrestamoHerramienta[] @relation("EvidenciaDevolucionHerramienta")
+
+  evidenciasInstalacion    ClienteInstalacionMedia[]
+  evidenciasDesinstalacion ClienteDesinstalacionMedia[]
+  gastoOperativos          GastoOperativo[]             @relation("EvidenciaGastoOperativo")
+
+  firmaTicket TicketFirma? @relation("TicketFirmaMedia")
+
+  comentarioTicket SeguimientoTicketMedia?
+
+  @@unique([bucket, key])
+  @@index([clienteId, albumId, creadoEn(sort: Desc)])
+  @@index([empresaId, categoria, tipo])
+}
+
+model AlbumCliente {
+  id            Int             @id @default(autoincrement())
+  empresaId     Int
+  clienteId     Int
+  nombre        String
+  descripcion   String?
+  portadaId     Int?
+  esGeneral     Boolean         @default(false)
+  creadoEn      DateTime        @default(now())
+  actualizadoEn DateTime        @updatedAt
+  orden         Int?
+  cliente       ClienteInternet @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  empresa       Empresa         @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  portadaDe     Media?          @relation("PortadaAlbum", fields: [portadaId], references: [id])
+  medias        Media[]         @relation("AlbumMedias")
+
+  @@unique([clienteId, nombre])
+  @@index([clienteId, creadoEn(sort: Desc)])
+}
+
+/// [07] Facturación - Operaciones
+model FacturaInternet {
+  id                    Int                   @id @default(autoincrement())
+  fechaPagoEsperada     DateTime?
+  fechaPagada           DateTime?
+  montoPago             Float?
+  saldoPendiente        Float?                @default(0)
+  empresaId             Int
+  clienteId             Int
+  creadoEn              DateTime              @default(now())
+  actualizadoEn         DateTime              @updatedAt
+  detalleFactura        String?
+  nombreClienteFactura  String?
+  facturacionZonaId     Int?
+  estadoFacturaInternet StateFacturaInternet  @default(PENDIENTE)
+  creadorId             Int?
+  periodo               String                @db.VarChar(6)
+  serviciosAdicionales  Factura[]             @relation("ServiciosPorInternet")
+  facturasEliminadas    FacturaEliminada[]
+  cliente               ClienteInternet       @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  creador               Usuario?              @relation("FacturaInternetCreador", fields: [creadorId], references: [id])
+  empresa               Empresa               @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  facturacionZona       FacturacionZona?      @relation(fields: [facturacionZonaId], references: [id])
+  rutasAsignadas        FacturaRuta[]
+  pagos                 PagoFacturaInternet[]
+  RecordatorioPago      RecordatorioPago[]
+
+  @@unique([clienteId, facturacionZonaId, periodo])
+}
+
+model Factura {
+  id                Int               @id @default(autoincrement())
+  empresaId         Int
+  clienteId         Int
+  tipoFactura       TipoFactura
+  montoTotal        Float
+  saldoPendiente    Float             @default(0)
+  fechaEmision      DateTime          @default(now())
+  fechaVencimiento  DateTime?
+  estado            EstadoFactura     @default(PENDIENTE)
+  creadoEn          DateTime          @default(now())
+  actualizadoEn     DateTime          @updatedAt
+  facturaInternetId Int?
+  cliente           ClienteInternet   @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  empresa           Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  facturaInternet   FacturaInternet?  @relation("ServiciosPorInternet", fields: [facturaInternetId], references: [id])
+  servicios         FacturaServicio[]
+  pagos             PagoFactura[]
+}
+
+model FacturaServicio {
+  id             Int      @id @default(autoincrement())
+  facturaId      Int
+  servicioId     Int
+  cantidad       Int      @default(1)
+  precioUnitario Float
+  total          Float
+  creadoEn       DateTime @default(now())
+  actualizadoEn  DateTime @updatedAt
+  factura        Factura  @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+  servicio       Servicio @relation(fields: [servicioId], references: [id], onDelete: Cascade)
+}
+
+model PagoFacturaInternet {
+  id                 Int                       @id @default(autoincrement())
+  facturaInternetId  Int
+  clienteId          Int
+  montoPagado        Float
+  metodoPago         MetodoPagoFacturaInternet
+  fechaPago          DateTime                  @default(now())
+  creadoEn           DateTime                  @default(now())
+  cobradorId         Int?
+  numeroBoleta       String?                   @unique
+  codigoConfirmacion String?                   @unique
+  facturaRutaId      Int?
+  origen             OrigenPago                @default(RUTA)
+  /// Ruta de cobro en la que se registró; de aquí sale lo cobrado de la ruta.
+  rutaId             Int?
+  cliente            ClienteInternet           @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  cobrador           Usuario?                  @relation(fields: [cobradorId], references: [id])
+  facturaInternet    FacturaInternet           @relation(fields: [facturaInternetId], references: [id], onDelete: Cascade)
+  facturaRuta        FacturaRuta?              @relation(fields: [facturaRutaId], references: [id])
+
+  @@index([facturaRutaId])
+  @@index([facturaInternetId, fechaPago])
+  @@index([rutaId])
+}
+
+/// Copia de cada pago eliminado. Sin relaciones: debe sobrevivir a todo.
+model PagoEliminado {
+  id                 Int                       @id @default(autoincrement())
+  pagoId             Int
+  facturaInternetId  Int
+  clienteId          Int
+  montoPagado        Float
+  metodoPago         MetodoPagoFacturaInternet
+  fechaPago          DateTime
+  pagoCreadoEn       DateTime
+  cobradorId         Int?
+  numeroBoleta       String?
+  codigoConfirmacion String?
+  origen             OrigenPago
+  rutaId             Int?
+  motivo             String
+  eliminadoPorId     Int
+  eliminadoEn        DateTime                  @default(now())
+
+  @@index([facturaInternetId])
+  @@index([clienteId])
+}
+
+model PagoFactura {
+  id          Int             @id @default(autoincrement())
+  facturaId   Int
+  clienteId   Int
+  montoPagado Float
+  metodoPago  MetodoPago
+  fechaPago   DateTime        @default(now())
+  creadoEn    DateTime        @default(now())
+  cliente     ClienteInternet @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  factura     Factura         @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+}
+
+model RecordatorioPago {
+  id                Int                       @id @default(autoincrement())
+  clienteId         Int
+  facturaInternetId Int
+  tipo              String
+  mensaje           String
+  fechaEnviado      DateTime
+  creadoEn          DateTime                  @default(now())
+  actualizadoEn     DateTime                  @updatedAt
+  resultado         ResultadoRecordatorioPago
+  cliente           ClienteInternet           @relation(fields: [clienteId], references: [id])
+  facturaInternet   FacturaInternet           @relation(fields: [facturaInternetId], references: [id], onDelete: Cascade)
+}
+
+model FacturaEliminada {
+  id                Int              @id @default(autoincrement())
+  facturaInternetId Int?
+  periodo           String
+  montoPago         Float
+  fechaPagoEsperada DateTime
+  clienteId         Int
+  usuarioId         Int
+  fechaEliminacion  DateTime         @default(now())
+  motivo            String?
+  /// Id que tenía la factura: la relación queda vacía al borrarla.
+  facturaOriginalId Int?
+  facturaInternet   FacturaInternet? @relation(fields: [facturaInternetId], references: [id])
+  usuario           Usuario          @relation(fields: [usuarioId], references: [id])
+
+  @@index([usuarioId])
+  @@index([facturaInternetId])
+}
+
+/// [08] Rutas de Cobro
+model Ruta {
+  id             Int               @id @default(autoincrement())
+  nombreRuta     String
+  cobradorId     Int?
+  montoCobrado   Int               @default(0)
+  estadoRuta     EstadoRuta        @default(ACTIVO)
+  empresaId      Int
+  observaciones  String?
+  actualizadoEn  DateTime          @updatedAt
+  creadoEn       DateTime          @default(now())
+  /// Borrado lógico: la ruta eliminada conserva sus clientes y pagos.
+  eliminadoEn    DateTime?
+  eliminadoPorId Int?
+  cobros         CobroRuta[]       @relation("RutaToCobros")
+  facturas       FacturaRuta[]
+  cobrador       Usuario?          @relation(fields: [cobradorId], references: [id], onDelete: Cascade)
+  empresa        Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  turnos         RutaTurno[]
+  clientes       ClienteInternet[] @relation("ClienteInternetToRuta")
+}
+
+model RutaTurno {
+  id             Int             @id @default(autoincrement())
+  rutaId         Int
+  fecha          DateTime
+  cobradorId     Int?
+  estado         EstadoRutaTurno @default(ABIERTA)
+  aperturaEn     DateTime        @default(now())
+  cierreEn       DateTime?
+  notas          String?
+  totalAsignadas Int             @default(0)
+  totalCobradas  Int             @default(0)
+  sumaCobros     Float           @default(0)
+  cobrador       Usuario?        @relation(fields: [cobradorId], references: [id])
+  ruta           Ruta            @relation(fields: [rutaId], references: [id], onDelete: Cascade)
+
+  @@unique([rutaId, fecha])
+  @@index([estado])
+  @@index([cobradorId])
+}
+
+model FacturaRuta {
+  id            Int                   @id @default(autoincrement())
+  rutaId        Int
+  facturaId     Int
+  asignadaEn    DateTime              @default(now())
+  asignadaPorId Int?
+  estado        EstadoAsignacionRuta  @default(ASIGNADA)
+  motivo        String?
+  cobradaEn     DateTime?
+  cobradaPorId  Int?
+  observaciones String?
+  asignadaPor   Usuario?              @relation("AsignadorFacturaRuta", fields: [asignadaPorId], references: [id])
+  cobradaPor    Usuario?              @relation("CobradorFacturaRuta", fields: [cobradaPorId], references: [id])
+  factura       FacturaInternet       @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+  ruta          Ruta                  @relation(fields: [rutaId], references: [id], onDelete: Cascade)
+  pagos         PagoFacturaInternet[]
+
+  @@unique([rutaId, facturaId])
+  @@index([facturaId, estado])
+  @@index([rutaId, estado])
+}
+
+model CobroRuta {
+  id            Int             @id @default(autoincrement())
+  clienteId     Int
+  rutaId        Int
+  montoCobrado  Int
+  estadoCobro   EstadoCobro
+  fechaCobro    DateTime        @default(now())
+  observaciones String?
+  actualizadoEn DateTime        @updatedAt
+  creadoEn      DateTime        @default(now())
+  cliente       ClienteInternet @relation(fields: [clienteId], references: [id])
+  ruta          Ruta            @relation("RutaToCobros", fields: [rutaId], references: [id])
+}
+
+/// [09] Soporte y Tickets
+model TicketSoporte {
+  id                     Int                    @id @default(autoincrement())
+  clienteId              Int?
+  empresaId              Int?
+  tecnicoId              Int?
+  creadoPorId            Int?
+  estado                 EstadoTicketSoporte    @default(ABIERTA)
+  prioridad              PrioridadTicketSoporte @default(MEDIA)
+  titulo                 String?
+  descripcion            String?
+  fechaCierre            DateTime?
+  fechaApertura          DateTime               @default(now())
+  fechaAsignacion        DateTime?
+  fechaInicioAtencion    DateTime?
+  fechaResolucionTecnico DateTime?
+  // FIJAR
+  creadoEn               DateTime?              @default(now())
+  actualizadoEn          DateTime               @default(now()) @updatedAt
+
+  fijado Boolean @default(false)
+
+  canceladoEn       DateTime?
+  canceladoPorId    Int?
+  motivoCancelacion String?
+
+  resumen TicketResumen? @relation("TicketResumenTicket")
+
+  boleta            BoletaSoporte?
+  SeguimientoTicket SeguimientoTicket[]
+  etiquetas         TicketEtiqueta[]
+  // cliente           ClienteInternet        @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  cliente           ClienteInternet?       @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  creadoPor         Usuario?               @relation("TicketCreador", fields: [creadoPorId], references: [id])
+  empresa           Empresa?               @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  tecnico           Usuario?               @relation("TicketTecnico", fields: [tecnicoId], references: [id])
+  asignaciones      TicketSoporteTecnico[]
+  logsTiempo        TicketTimeLog[]
+
+  ticketReasignacions   TicketReasignacion[]
+  ticketGastos          TicketGasto[]
+  movimientosInventario MovimientoInventario[]
+  serialProductos       SerialProducto[]
+  herramientasUsadas    TicketHerramientaUso[]
+
+  instalacionesCliente    ClienteInstalacion[]
+  desinstalacionesCliente ClienteDesinstalacion[]
+
+  ticketsConformidad TicketConformidad[]
+  historialCambios   TicketSoporteHistorial[]
+
+  @@index([estado, fechaApertura])
+  @@index([tecnicoId, estado])
+  @@index([clienteId])
+}
+
+model TicketSoporteHistorial {
+  id Int @id @default(autoincrement())
+
+  ticketId  Int
+  usuarioId Int?
+
+  tipo TipoCambioTicket
+
+  descripcion String?
+
+  usuarioNombre String?
+
+  creadoEn DateTime @default(now())
+
+  ticket TicketSoporte @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  usuario Usuario? @relation("TicketHistorialUsuario", fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, creadoEn])
+  @@index([usuarioId, creadoEn])
+  @@index([tipo, creadoEn])
+}
+
+enum TipoCambioTicket {
+  CREADO
+  ACTUALIZADO
+  ESTADO_CAMBIADO
+  PRIORIDAD_CAMBIADA
+  ASIGNACION_CAMBIADA
+  CANCELADO
+  REABIERTO
+  FIJADO
+  DESFIJADO
+}
+
+model TicketTimeLog {
+  id        Int           @id @default(autoincrement())
+  // Relación con el Ticket
+  ticketId  Int
+  ticket    TicketSoporte @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  // Relación con el Usuario (Técnico)
+  tecnicoId Int
+  tecnico   Usuario       @relation("LogTecnico", fields: [tecnicoId], references: [id])
+
+  inicio          DateTime  @default(now())
+  fin             DateTime?
+  duracionMinutos Int?
+}
+
+model BoletaSoporte {
+  id            Int            @id @default(autoincrement())
+  ticketId      Int?           @unique
+  conforme      Boolean        @default(false)
+  firmadoPor    String?
+  observaciones String?
+  fechaFirma    DateTime?
+  generadoPorId Int?
+  creadoEn      DateTime       @default(now())
+  actualizadoEn DateTime       @updatedAt
+  generadoPor   Usuario?       @relation(fields: [generadoPorId], references: [id])
+  ticket        TicketSoporte? @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+}
+
+model EtiquetaTicket {
+  id            Int              @id @default(autoincrement())
+  nombre        String           @unique
+  actualizadoEn DateTime?        @updatedAt
+  creadoEn      DateTime?        @default(now())
+  tickets       TicketEtiqueta[]
+
+  eliminadoEn    DateTime?
+  eliminadoPorId Int?
+}
+
+model TicketEtiqueta {
+  id            Int            @id @default(autoincrement())
+  ticketId      Int
+  etiquetaId    Int
+  actualizadoEn DateTime?      @updatedAt
+  creadoEn      DateTime?      @default(now())
+  etiqueta      EtiquetaTicket @relation(fields: [etiquetaId], references: [id], onDelete: Cascade)
+  ticket        TicketSoporte  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, etiquetaId])
+}
+
+model SeguimientoTicket {
+  id            Int           @id @default(autoincrement())
+  ticketId      Int
+  usuarioId     Int
+  descripcion   String
+  fechaRegistro DateTime      @default(now())
+  ticket        TicketSoporte @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  usuario       Usuario       @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @default(now()) @updatedAt
+
+  editadoEn      DateTime?
+  eliminadoEn    DateTime?
+  eliminadoPorId Int?
+  medios         SeguimientoTicketMedia[]
+
+  @@index([ticketId, fechaRegistro])
+}
+
+/// Imágenes adjuntas a un comentario de ticket.
+model SeguimientoTicketMedia {
+  id             Int               @id @default(autoincrement())
+  seguimientoId  Int
+  mediaId        Int               @unique
+  orden          Int               @default(0)
+  creadoEn       DateTime          @default(now())
+  eliminadoEn    DateTime?
+  eliminadoPorId Int?
+  seguimiento    SeguimientoTicket @relation(fields: [seguimientoId], references: [id], onDelete: Cascade)
+  media          Media             @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([seguimientoId])
+}
+
+//PIVOTE TEC. ASIGNADOS Y RESUELTOS POR ->
+model TicketSoporteTecnico {
+  id            Int      @id @default(autoincrement())
+  ticketId      Int
+  tecnicoId     Int
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  // rol en la resolución
+  esResponsable        Boolean   @default(false) // true si este técnico cuenta como "lo resolvió"
+  resolvioEn           DateTime? // cuándo este técnico marcó como resuelto (si aplica)
+  tiempoTecnicoMinutos Int? // tiempo que le asignas a este técnico en este ticket
+
+  tecnico Usuario       @relation(fields: [tecnicoId], references: [id], onDelete: Cascade)
+  ticket  TicketSoporte @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@unique([ticketId, tecnicoId])
+  @@index([tecnicoId])
+}
+
+model MetaTecnicoTicket {
+  id               Int              @id @default(autoincrement())
+  tecnicoId        Int
+  fechaInicio      DateTime         @default(now())
+  fechaFin         DateTime
+  metaTickets      Int
+  ticketsResueltos Int              @default(0)
+  cumplida         Boolean          @default(false)
+  fechaCumplida    DateTime?
+  titulo           String?
+  estado           EstadoMetaTicket
+  actualizadoEn    DateTime         @updatedAt
+  creadoEn         DateTime         @default(now())
+  tecnico          Usuario          @relation("MetaTecnicoRelation", fields: [tecnicoId], references: [id], onDelete: Cascade)
+
+  @@index([tecnicoId, fechaInicio, fechaFin])
+}
+
+model MetaTickets {
+  id               Int               @id @default(autoincrement())
+  tituloMetaTicket String
+  fechaInicio      DateTime          @default(now())
+  fechaFin         DateTime?
+  ticketsMeta      Int
+  ticketsAvance    Int               @default(0)
+  estado           EstadoMetaTickets @default(ACTIVO)
+  usuarioId        Int?
+  cumplida         Boolean           @default(false)
+  fechaCompletada  DateTime?
+  usuario          Usuario?          @relation(fields: [usuarioId], references: [id])
+}
+
+// NUEVA TELEMETRÍA
+model TicketResumen {
+  id         Int  @id @default(autoincrement())
+  ticketId   Int  @unique
+  solucionId Int?
+
+  // Qué se hizo / cómo quedó
+  resueltoComo  String? // texto libre: "Se rehizo acometida, se cambió ONT, etc."
+  notasInternas String?
+
+  // Reaperturas / intentos
+  reabierto         Boolean @default(false)
+  numeroReaperturas Int     @default(0)
+  intentos          Int     @default(1) // intentos totales sobre el mismo ticket
+
+  // Tiempos (en minutos) -> los calculas con las fechas del ticket y los guardas aquí
+  tiempoTotalMinutos   Int? // desde apertura hasta cierre
+  tiempoTecnicoMinutos Int? // desde inicio atención hasta resolución técnico
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  ticket   TicketSoporte   @relation("TicketResumenTicket", fields: [ticketId], references: [id], onDelete: Cascade)
+  solucion SolucionTicket? @relation(fields: [solucionId], references: [id])
+
+  @@index([solucionId])
+}
+
+//tabla de soluciones custom
+model SolucionTicket {
+  id            Int             @id @default(autoincrement())
+  solucion      String          @unique // p.ej: "REDROPEO", "CAMBIO_IP", "RECONFIG_ROUTER"
+  descripcion   String?
+  tickets       TicketResumen[]
+  isEliminado   Boolean         @default(false)
+  creadoEn      DateTime        @default(now())
+  actualizadoEn DateTime        @default(now()) @updatedAt
+}
+
+/// [11] Modelos de Prueba
+model TestCategory {
+  id       String @id @default(uuid())
+  name     String
+  products Test[]
+}
+
+model Test {
+  id         String       @id @default(uuid())
+  name       String
+  categoryId String
+  category   TestCategory @relation(fields: [categoryId], references: [id])
+}
+
+/// [12] Notificaciones
+model Notificacion {
+  id        Int      @id @default(autoincrement())
+  empresaId Int? // noti pertenece a una empresa (o null si GLOBAL)
+  empresa   Empresa? @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  // Contenido
+  titulo         String?
+  mensaje        String
+  categoria      CategoriaNotificacion @default(OTROS)
+  subtipo        String? // ej: 'FACTURAS_GENERADAS', 'PAGO_REGISTRADO', 'TICKET_CREADO'
+  severidad      SeveridadNotificacion @default(INFO)
+  url            String?
+  // Contexto de negocio
+  referenciaTipo String? // 'TicketSoporte', 'FacturaInternet', 'ClienteInternet', etc.
+  referenciaId   Int? // ID de la entidad referenciada
+  route          String? // ej: '/tickets/123' o '/facturacion/internet?zona=1&periodo=202501'
+  actionLabel    String? // ej: 'Ver detalle'
+
+  // Emisor / auditoría
+  remitenteId Int?
+  remitente   Usuario? @relation("NotificacionRemitente", fields: [remitenteId], references: [id])
+
+  audiencia AudienciaNotificacion @default(USUARIOS)
+
+  fechaCreacion DateTime  @default(now())
+  visibleDesde  DateTime?
+  expiraEn      DateTime?
+  programadaEn  DateTime? // si algún día quieres programar envíos diferidos
+
+  // Estado por usuario
+  destinatarios NotificacionUsuario[]
+
+  @@index([empresaId, categoria, severidad, fechaCreacion])
+  @@index([referenciaTipo, referenciaId])
+  @@index([fechaCreacion])
+}
+
+model NotificacionUsuario {
+  id             Int @id @default(autoincrement())
+  usuarioId      Int
+  notificacionId Int
+
+  usuario      Usuario      @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  notificacion Notificacion @relation(fields: [notificacionId], references: [id], onDelete: Cascade)
+
+  // Estado por usuario
+  leido       Boolean   @default(false)
+  leidoEn     DateTime?
+  eliminado   Boolean   @default(false) // oculto/dismiss
+  eliminadoEn DateTime?
+
+  recibidoEn  DateTime  @default(now())
+  fijadoHasta DateTime? // si quieres poder pinear notis en la UI
+
+  @@unique([usuarioId, notificacionId]) // evita duplicados
+  @@index([usuarioId, eliminado, leido, recibidoEn])
+}
+
+/// [13] OLT
+model Olt {
+  id            Int     @id @default(autoincrement())
+  nombre        String // Nombre amigable: "OLT TP-Link Jacaltenango"
+  modelo        String? // "P1201-16"
+  vendor        String? // "TP-Link"
+  serie         String? // Device SN
+  mgmtIp        String // IP de gestión
+  mgmtVlan      Int? // VLAN de gestión si la usas
+  telnetPort    Int     @default(23)
+  snmpCommunity String? // solo lectura normalmente
+
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  MikrotikRouter MikrotikRouter[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([empresaId, nombre])
+}
+
+/// [14] MIKROTIK-ROUTER
+model MikrotikRouter {
+  id          Int     @id @default(autoincrement())
+  nombre      String // "MKT Core Jacaltenango"
+  host        String // IP o FQDN de gestión
+  sshPort     Int     @default(22)
+  usuario     String // usuario de automatización (la pass la manejas fuera)
+  descripcion String?
+  activo      Boolean @default(true)
+  passwordEnc String? // contraseña encriptada base64
+
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  // Opcional
+  oltId Int?
+  olt   Olt? @relation(fields: [oltId], references: [id])
+
+  clientesInternet ClienteInternet[] // Clientes que cuelgan de este Mikrotik
+
+  perfilesPppoeHomologados PppoePerfilHomologacion[]
+  operacionesPppoe         PppoeOperacion[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([empresaId, nombre])
+}
+
+// [15] CREDITO MODULO
+
+model Credito {
+  id                    Int             @id @default(autoincrement())
+  clienteId             Int
+  cliente               ClienteInternet @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  montoCapital          Decimal         @db.Decimal(12, 2)
+  interesPorcentaje     Decimal         @db.Decimal(6, 4)
+  interesMoraPorcentaje Decimal         @db.Decimal(6, 4)
+
+  intervaloDias    Int
+  interesTipo      InteresTipo
+  plazoCuotas      Int
+  frecuencia       FrecuenciaPago
+  montoTotal       Decimal                  @db.Decimal(12, 2)
+  montoCuota       Decimal                  @db.Decimal(12, 2)
+  estado           EstadoCredito
+  fechaInicio      DateTime
+  fechaFinEstimada DateTime
+  cuotas           CuotaCredito[]
+  pagos            PagoCredito[]
+  historialEstados CreditoEstadoHistorial[]
+  documentos       DocumentoCredito[]
+  origenCredito    OrigenCredito            @default(USUARIO)
+  contratoSnapshot CreditoContrato?
+  observaciones    String?
+  creadoPorId      Int?
+  creadoPor        Usuario?                 @relation(fields: [creadoPorId], references: [id], onDelete: SetNull)
+  engancheMonto    Decimal?                 @db.Decimal(12, 2)
+  engancheFecha    DateTime?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+model CuotaCredito {
+  id        Int     @id @default(autoincrement())
+  creditoId Int
+  credito   Credito @relation(fields: [creditoId], references: [id], onDelete: Cascade)
+
+  numeroCuota Int
+  fechaVenc   DateTime
+
+  montoCapital Decimal @db.Decimal(12, 2)
+  montoInteres Decimal @db.Decimal(14, 4)
+  montoTotal   Decimal @db.Decimal(12, 2)
+
+  montoPagado Decimal       @default(0) @db.Decimal(12, 2)
+  estado      EstadoCuota
+  pagos       PagoCuota[]
+  moras       MoraCredito[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([creditoId, numeroCuota])
+}
+
+model PagoCuota {
+  id Int @id @default(autoincrement())
+
+  cuotaId Int
+  cuota   CuotaCredito @relation(fields: [cuotaId], references: [id], onDelete: Cascade)
+
+  pagoCreditoId Int
+  pagoCredito   PagoCredito @relation(fields: [pagoCreditoId], references: [id], onDelete: Cascade)
+
+  monto Decimal @db.Decimal(12, 2)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([cuotaId, pagoCreditoId])
+}
+
+model PagoCredito {
+  id Int @id @default(autoincrement())
+
+  creditoId Int
+  credito   Credito @relation(fields: [creditoId], references: [id], onDelete: Cascade)
+
+  registradoPorId Int?
+  registradoPor   Usuario? @relation(fields: [registradoPorId], references: [id], onDelete: SetNull)
+
+  montoTotal Decimal  @db.Decimal(12, 2)
+  fechaPago  DateTime
+
+  metodoPago  String?
+  referencia  String?
+  observacion String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  // BACK-RELATION
+  aplicaciones PagoCuota[]
+}
+
+model CreditoEstadoHistorial {
+  id        Int     @id @default(autoincrement())
+  creditoId Int
+  credito   Credito @relation(fields: [creditoId], references: [id], onDelete: Cascade)
+
+  estado EstadoCredito
+  motivo String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+model MoraCredito {
+  id      Int          @id @default(autoincrement())
+  cuotaId Int
+  cuota   CuotaCredito @relation(fields: [cuotaId], references: [id], onDelete: Cascade)
+
+  diasMora Int
+  interes  Decimal @db.Decimal(14, 4)
+
+  calculadoEn DateTime @default(now())
+
+  estado EstadoMora @default(PENDIENTE)
+
+  pagadoEn    DateTime?
+  pagadoPorId Int?
+  pagadoPor   Usuario?  @relation(fields: [pagadoPorId], references: [id], onDelete: Cascade)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+model CreditoContrato {
+  id        Int     @id @default(autoincrement())
+  creditoId Int     @unique
+  credito   Credito @relation(fields: [creditoId], references: [id], onDelete: Cascade)
+
+  contenido String // HTML / Markdown / Texto legal
+  version   String
+  firmadoEn DateTime?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+// [16] CREDITO CREDENCIALES
+
+model PlantillaLegal {
+  id Int @id @default(autoincrement())
+
+  tipo      TipoPlantillaLegal
+  nombre    String
+  contenido String // HTML o Markdown con placeholders
+  version   String
+  activa    Boolean            @default(true)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+model DocumentoCredito {
+  id Int @id @default(autoincrement())
+
+  creditoId Int
+  credito   Credito @relation(fields: [creditoId], references: [id])
+
+  clienteId Int
+  cliente   ClienteInternet @relation(fields: [clienteId], references: [id])
+
+  tipo             TipoPlantillaLegal
+  versionPlantilla String
+
+  contenidoFinal String // HTML final ya renderizado
+  firmadoEn      DateTime?
+  archivoUrl     String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+model ClienteExpediente {
+  id        Int             @id @default(autoincrement())
+  clienteId Int             @unique
+  cliente   ClienteInternet @relation(fields: [clienteId], references: [id])
+
+  fuenteIngresos String?
+  tieneDeudas    Boolean?
+  detalleDeudas  String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  referencias ClienteReferencia[]
+  archivos    ClienteArchivo[]
+}
+
+model ClienteArchivo {
+  id           Int               @id @default(autoincrement())
+  expedienteId Int
+  expediente   ClienteExpediente @relation(fields: [expedienteId], references: [id])
+
+  tipo        TipoArchivoCliente
+  url         String
+  descripcion String?
+
+  // NUEVOS (claves)
+  key      String // key en DigitalOcean
+  bucket   String
+  mimeType String
+  size     Int
+
+  // control
+  estado      String    @default("LISTO")
+  eliminadoAt DateTime?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+/// Quién es el contacto adicional de un cliente.
+enum RelacionContactoCliente {
+  FAMILIAR
+  CONYUGE
+  TRABAJO
+  VECINO
+  PAGADOR
+  OTRO
+}
+
+/// Personas a quienes llamar o escribir además del teléfono principal y de la
+/// referencia que ya guarda el cliente. Hasta 10 por cliente.
+model ClienteContacto {
+  id            Int                     @id @default(autoincrement())
+  clienteId     Int
+  nombre        String
+  telefono      String
+  relacion      RelacionContactoCliente @default(OTRO)
+  /// Si el número recibe mensajes de WhatsApp.
+  whatsapp      Boolean                 @default(true)
+  nota          String?
+  creadoEn      DateTime                @default(now())
+  actualizadoEn DateTime                @updatedAt
+  cliente       ClienteInternet         @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([clienteId])
+}
+
+model ClienteReferencia {
+  id           Int               @id @default(autoincrement())
+  expedienteId Int
+  expediente   ClienteExpediente @relation(fields: [expedienteId], references: [id])
+
+  nombre   String
+  telefono String
+  relacion String
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+}
+
+// NUEVOS MODULOS - INVENTARIO Y GASTO TICKETS
+// ============================================================
+// EXTENSIÓN: TICKETS + INVENTARIO ESCALABLE
+// Agregar al schema.prisma existente
+// ============================================================
+// ÍNDICE:
+//   [A] Diff en modelos existentes (campos nuevos)
+//   [B] TicketReasignacion
+//   [C] GastoOperativo
+//   [D] TicketGasto
+//   [E] Bodega
+//   [F] CategoriaProducto
+//   [G] Producto
+//   [H] StockProducto  ← fuente de verdad del inventario
+//   [I] SerialProducto ← ONTs, routers (items serializables)
+//   [J] MovimientoInventario
+//   [K] Relaciones inversas a agregar en modelos existentes
+//   [L] Enums nuevos
+// ============================================================
+
+// ============================================================
+// [A] DIFF — Campos a agregar en modelos existentes
+// ============================================================
+
+// ── model TicketSoporte ──────────────────────────────────────
+//   canalOrigen             CanalOrigen?          @default(ADMIN)
+//   ultimaActividadEn       DateTime?
+//   complejidad             NivelComplejidad?
+//   minutosNoImputables     Int?                  @default(0)
+//   contadorReasignaciones  Int                   @default(0)
+//   costoTotal              Decimal?              @db.Decimal(12,2) @default(0)
+//   // Evidencia de cierre — referencia al modelo Media existente
+//   evidenciaCierreId       Int?
+//   evidenciaCierre         Media?                @relation("EvidenciaCierreTicket", fields: [evidenciaCierreId], references: [id])
+//   // Relaciones nuevas
+//   reasignaciones          TicketReasignacion[]
+//   gastos                  TicketGasto[]
+
+// ── model TicketResumen ──────────────────────────────────────
+//   slaBucket               SlaBucket?
+//   // NOTA: age_hours no se persiste → calcular en query:
+//   // EXTRACT(EPOCH FROM (NOW() - fecha_apertura)) / 3600
+
+// ── model Media ─────────────────────────────────────────────
+//   evidenciasCierreTicket  TicketSoporte[]       @relation("EvidenciaCierreTicket")
+//   evidenciasGasto         GastoOperativo[]      @relation("EvidenciaGastoOperativo")
+
+// ── model Empresa ────────────────────────────────────────────
+//   gastosOperativos        GastoOperativo[]
+//   bodegas                 Bodega[]
+//   categoriaProductos      CategoriaProducto[]
+//   productos               Producto[]
+//   movimientosInventario   MovimientoInventario[]
+
+// ── model Proveedor ──────────────────────────────────────────
+//   movimientosInventario   MovimientoInventario[]
+
+// HERRAMIENTAS
+model PrestamoHerramienta {
+  id Int @id @default(autoincrement())
+
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  // Herramienta exacta prestada
+  serialProductoId Int
+  serialProducto   SerialProducto @relation(fields: [serialProductoId], references: [id], onDelete: Restrict)
+
+  // Bodega desde donde salió
+  bodegaOrigenId Int?
+  bodegaOrigen   Bodega? @relation("PrestamoBodegaOrigen", fields: [bodegaOrigenId], references: [id], onDelete: SetNull)
+
+  // Bodega a donde debería regresar
+  bodegaRetornoId Int?
+  bodegaRetorno   Bodega? @relation("PrestamoBodegaRetorno", fields: [bodegaRetornoId], references: [id], onDelete: SetNull)
+
+  // Técnico responsable
+  tecnicoId Int
+  tecnico   Usuario @relation("PrestamosHerramientaTecnico", fields: [tecnicoId], references: [id], onDelete: Cascade)
+
+  // Quién entregó y quién recibió de vuelta
+  entregadoPorId Int?
+  entregadoPor   Usuario? @relation("PrestamosHerramientaEntregados", fields: [entregadoPorId], references: [id], onDelete: SetNull)
+
+  recibidoPorId Int?
+  recibidoPor   Usuario? @relation("PrestamosHerramientaRecibidos", fields: [recibidoPorId], references: [id], onDelete: SetNull)
+
+  estado EstadoPrestamoHerramienta @default(PRESTADO)
+
+  fechaPrestamo           DateTime  @default(now())
+  fechaEsperadaDevolucion DateTime?
+  fechaDevolucion         DateTime?
+
+  observacionEntrega    String?
+  observacionDevolucion String?
+  motivoNoDevuelto      String?
+
+  evidenciaEntregaMediaId Int?
+  evidenciaEntregaMedia   Media? @relation("EvidenciaEntregaHerramienta", fields: [evidenciaEntregaMediaId], references: [id], onDelete: SetNull)
+
+  evidenciaDevolucionMediaId Int?
+  evidenciaDevolucionMedia   Media? @relation("EvidenciaDevolucionHerramienta", fields: [evidenciaDevolucionMediaId], references: [id], onDelete: SetNull)
+
+  movimientoSalidaId Int?                  @unique
+  movimientoSalida   MovimientoInventario? @relation("MovimientoSalidaPrestamo", fields: [movimientoSalidaId], references: [id], onDelete: SetNull)
+
+  movimientoRetornoId Int?                  @unique
+  movimientoRetorno   MovimientoInventario? @relation("MovimientoRetornoPrestamo", fields: [movimientoRetornoId], references: [id], onDelete: SetNull)
+
+  ticketsUso TicketHerramientaUso[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@index([empresaId, estado])
+  @@index([serialProductoId])
+  @@index([tecnicoId])
+  @@index([fechaPrestamo])
+}
+
+model TicketHerramientaUso {
+  id Int @id @default(autoincrement())
+
+  prestamoHerramientaId Int
+  prestamoHerramienta   PrestamoHerramienta @relation(fields: [prestamoHerramientaId], references: [id], onDelete: Cascade)
+
+  ticketId Int
+  ticket   TicketSoporte @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  tecnicoId Int?
+  tecnico   Usuario? @relation("TicketHerramientaUsoTecnico", fields: [tecnicoId], references: [id], onDelete: SetNull)
+
+  usadoEn          DateTime @default(now())
+  devueltoEnTicket Boolean  @default(false)
+
+  nota String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([prestamoHerramientaId, ticketId])
+  @@index([ticketId])
+  @@index([prestamoHerramientaId])
+}
+
+// ============================================================
+// [B] HISTORIAL DE REASIGNACIONES
+// ============================================================
+
+model TicketReasignacion {
+  id       Int           @id @default(autoincrement())
+  ticketId Int
+  ticket   TicketSoporte @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  tecnicoAnteriorId Int?
+  tecnicoAnterior   Usuario? @relation("ReasignacionDe", fields: [tecnicoAnteriorId], references: [id], onDelete: SetNull)
+  tecnicoNuevoId    Int
+  tecnicoNuevo      Usuario  @relation("ReasignacionA", fields: [tecnicoNuevoId], references: [id], onDelete: Cascade)
+  reasignadoPorId   Int?
+  reasignadoPor     Usuario? @relation("QuienReasigno", fields: [reasignadoPorId], references: [id], onDelete: SetNull)
+
+  motivo        String?
+  reasignadoEn  DateTime @default(now())
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@index([ticketId])
+  @@index([tecnicoNuevoId])
+}
+
+// ============================================================
+// [C] GASTO OPERATIVO — pool central de gastos
+//     Gastos libres (gasolina, viáticos) O generados automáticamente
+//     desde inventario (MATERIAL). Siempre se distribuye via TicketGasto.
+// ============================================================
+
+model GastoOperativo {
+  id        Int     @id @default(autoincrement())
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  registradoPorId Int?
+  registradoPor   Usuario? @relation("GastosRegistrados", fields: [registradoPorId], references: [id], onDelete: SetNull)
+
+  tipoGasto   TipoGasto
+  subtipo     String?
+  descripcion String?
+
+  montoTotal    Decimal @default(0) @db.Decimal(12, 2)
+  esRecuperable Boolean @default(false)
+
+  evidenciaMediaId Int?
+  evidenciaMedia   Media? @relation("EvidenciaGastoOperativo", fields: [evidenciaMediaId], references: [id])
+
+  productoId Int?
+  producto   Producto? @relation(fields: [productoId], references: [id], onDelete: SetNull)
+
+  movimientoInventarioId Int?                  @unique
+  movimientoInventario   MovimientoInventario? @relation(fields: [movimientoInventarioId], references: [id], onDelete: SetNull)
+
+  estado        EstadoGasto @default(BORRADOR)
+  aprobadoPorId Int?
+  aprobadoPor   Usuario?    @relation("GastosAprobados", fields: [aprobadoPorId], references: [id], onDelete: SetNull)
+  aprobadoEn    DateTime?
+
+  fechaGasto    DateTime @default(now())
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  ticketAsignaciones TicketGasto[]
+
+  clienteInstalacionId Int?
+  clienteInstalacion   ClienteInstalacion? @relation(fields: [clienteInstalacionId], references: [id], onDelete: SetNull)
+
+  clienteDesinstalacionId Int?
+  clienteDesinstalacion   ClienteDesinstalacion? @relation(fields: [clienteDesinstalacionId], references: [id], onDelete: SetNull)
+
+  @@index([clienteInstalacionId])
+  @@index([clienteDesinstalacionId])
+  @@index([empresaId, tipoGasto, fechaGasto])
+  @@index([registradoPorId])
+  @@index([productoId])
+}
+
+// ============================================================
+// [D] TICKET GASTO — pivote de asignación (gasto → ticket)
+//     Un GastoOperativo puede repartirse entre N tickets.
+//     montoAsignado es lo que realmente suma al costoTotal del ticket.
+// ============================================================
+
+model TicketGasto {
+  id       Int            @id @default(autoincrement())
+  ticketId Int
+  ticket   TicketSoporte  @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  gastoId  Int
+  gasto    GastoOperativo @relation(fields: [gastoId], references: [id], onDelete: Cascade)
+
+  montoAsignado      Decimal  @default(0) @db.Decimal(12, 2)
+  porcentajeAsignado Decimal? @db.Decimal(6, 2) // 25.00 = 25%
+
+  tecnicoId     Int?
+  tecnico       Usuario? @relation("GastosAsignadosTecnico", fields: [tecnicoId], references: [id], onDelete: SetNull)
+  asignadoPorId Int?
+  asignadoPor   Usuario? @relation("GastosAsignadosPor", fields: [asignadoPorId], references: [id], onDelete: SetNull)
+
+  nota          String?
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([ticketId, gastoId])
+  @@index([ticketId])
+  @@index([gastoId])
+}
+
+// ============================================================
+// [E] BODEGA — ubicaciones de stock
+//     Hoy: "Almacén Central". Mañana: vehículos, sucursales.
+//     Agregar una bodega nueva nunca rompe nada.
+// ============================================================
+
+model Bodega {
+  id        Int     @id @default(autoincrement())
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  nombre        String // "Almacén Central", "Vehículo Técnico #1"
+  tipo          TipoBodega @default(ALMACEN)
+  descripcion   String?
+  responsableId Int? // usuario encargado de esta bodega
+  responsable   Usuario?   @relation("BodegaResponsable", fields: [responsableId], references: [id], onDelete: SetNull)
+  activo        Boolean    @default(true)
+
+  stockProductos     StockProducto[]
+  movimientosOrigen  MovimientoInventario[] @relation("MovimientoOrigen")
+  movimientosDestino MovimientoInventario[] @relation("MovimientoDestino")
+  seriales           SerialProducto[] // items serializables guardados aquí
+
+  prestamosOrigen  PrestamoHerramienta[] @relation("PrestamoBodegaOrigen")
+  prestamosRetorno PrestamoHerramienta[] @relation("PrestamoBodegaRetorno")
+
+  equiposDesinstalacionRecibidos ClienteDesinstalacionEquipo[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([empresaId, nombre])
+  @@index([empresaId])
+}
+
+// ============================================================
+// [F] CATEGORÍA DE PRODUCTO
+// ============================================================
+
+model CategoriaProducto {
+  id        Int     @id @default(autoincrement())
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  nombre      String // "Equipos Ópticos", "Cable y Conectores", "Herramientas"
+  descripcion String?
+  activo      Boolean    @default(true)
+  productos   Producto[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([empresaId, nombre])
+}
+
+// ============================================================
+// [G] PRODUCTO — catálogo maestro
+//     stockTotal es denormalizado (suma de StockProducto).
+//     La fuente de verdad siempre es StockProducto.
+// ============================================================
+
+model Producto {
+  id        Int     @id @default(autoincrement())
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  categoriaId Int?
+  categoria   CategoriaProducto? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+
+  nombre       String
+  descripcion  String?
+  sku          String?
+  unidadMedida String? @default("unidad")
+
+  costoPromedio Decimal  @default(0) @db.Decimal(12, 2)
+  costoUltimo   Decimal? @db.Decimal(12, 2)
+
+  stockTotal  Decimal @default(0) @db.Decimal(10, 2)
+  stockMinimo Decimal @default(0) @db.Decimal(10, 2)
+
+  esSeriable Boolean @default(false)
+  esActivo   Boolean @default(false)
+
+  activo      Boolean @default(true)
+  isEliminado Boolean @default(false)
+
+  stockPorBodega   StockProducto[]
+  seriales         SerialProducto[]
+  movimientos      MovimientoInventario[]
+  gastosOperativos GastoOperativo[]
+
+  instalacionesCliente    ClienteInstalacionEquipo[]
+  desinstalacionesCliente ClienteDesinstalacionEquipo[]
+
+  equiposAcceso ClienteAccesoEquipo[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([empresaId, sku])
+  @@index([empresaId, categoriaId])
+}
+
+// ============================================================
+// [H] STOCK POR BODEGA — la fuente de verdad del inventario
+//     Una fila por cada combinación (producto, bodega).
+//     Para saber cuánto hay de X en Y → buscar aquí.
+//     Para saber cuánto hay de X en total → SUM o Producto.stockTotal
+// ============================================================
+
+model StockProducto {
+  id         Int      @id @default(autoincrement())
+  productoId Int
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+  bodegaId   Int
+  bodega     Bodega   @relation(fields: [bodegaId], references: [id], onDelete: Cascade)
+
+  cantidad          Decimal @default(0) @db.Decimal(10, 2)
+  // Cantidad reservada para movimientos pendientes (futuro)
+  cantidadReservada Decimal @default(0) @db.Decimal(10, 2)
+  // cantidadDisponible = cantidad - cantidadReservada (calculado en query)
+
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([productoId, bodegaId])
+  @@index([bodegaId])
+  @@index([productoId])
+}
+
+// ============================================================
+// [I] SERIAL DE PRODUCTO — tracking individual (ONTs, routers)
+//     Solo aplica cuando Producto.esSeriable = true.
+//     Permite saber exactamente qué ONT está en qué cliente.
+// ============================================================
+
+model SerialProducto {
+  id         Int      @id @default(autoincrement())
+  productoId Int
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  serial String // MAC address o número de serie del fabricante
+  estado EstadoSerial @default(EN_STOCK)
+
+  // Ubicación actual del equipo
+  bodegaId Int? // null si ya está instalado en campo
+  bodega   Bodega? @relation(fields: [bodegaId], references: [id], onDelete: SetNull)
+
+  // Si está instalado
+  clienteId           Int?
+  cliente             ClienteInternet? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  ticketInstalacionId Int? // ticket donde se realizó la instalación
+  ticketInstalacion   TicketSoporte?   @relation(fields: [ticketInstalacionId], references: [id], onDelete: SetNull)
+
+  instaladoEn DateTime?
+
+  // Si está defectuoso / en reparación
+  motivoBaja String?
+  fechaBaja  DateTime?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  movimientos          MovimientoInventario[]
+  prestamosHerramienta PrestamoHerramienta[]
+
+  instalacionesCliente    ClienteInstalacionEquipo[]
+  desinstalacionesCliente ClienteDesinstalacionEquipo[]
+
+  equiposAcceso ClienteAccesoEquipo[]
+
+  @@unique([serial])
+  @@index([productoId, estado])
+  @@index([clienteId])
+}
+
+model MovimientoInventario {
+  id        Int     @id @default(autoincrement())
+  empresaId Int
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+
+  productoId Int
+  producto   Producto @relation(fields: [productoId], references: [id], onDelete: Cascade)
+
+  tipoMovimiento TipoMovimiento
+
+  cantidad      Decimal @db.Decimal(10, 2)
+  costoUnitario Decimal @db.Decimal(12, 2)
+  costoTotal    Decimal @db.Decimal(14, 2) // cantidad × costoUnitario
+
+  // Dónde entra/sale el stock
+  bodegaOrigenId  Int?
+  bodegaOrigen    Bodega? @relation("MovimientoOrigen", fields: [bodegaOrigenId], references: [id], onDelete: SetNull)
+  bodegaDestinoId Int?
+  bodegaDestino   Bodega? @relation("MovimientoDestino", fields: [bodegaDestinoId], references: [id], onDelete: SetNull)
+
+  // Contexto del movimiento
+  ticketId Int? // SALIDA ligada a un ticket de soporte
+  ticket   TicketSoporte? @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  proveedorId Int? // ENTRADA de compra
+  proveedor   Proveedor? @relation(fields: [proveedorId], references: [id], onDelete: SetNull)
+
+  referencia String? // nro. factura de compra, orden de trabajo
+  notas      String?
+
+  realizadoPorId Int?
+  realizadoPor   Usuario? @relation("MovimientosRealizados", fields: [realizadoPorId], references: [id], onDelete: SetNull)
+
+  // Snapshot del stock total del producto al momento del movimiento (para auditoría)
+  stockResultante Decimal? @db.Decimal(10, 2)
+
+  // Si el item es seriable, qué serial específico se movió
+  serialId       Int?
+  serialProducto SerialProducto? @relation(fields: [serialId], references: [id], onDelete: SetNull)
+
+  prestamoSalida  PrestamoHerramienta? @relation("MovimientoSalidaPrestamo")
+  prestamoRetorno PrestamoHerramienta? @relation("MovimientoRetornoPrestamo")
+
+  instalacionesCliente    ClienteInstalacionEquipo[]
+  desinstalacionesCliente ClienteDesinstalacionEquipo[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  // Relación inversa: el GastoOperativo auto-generado por este movimiento (si aplica)
+  // FK está en GastoOperativo.movimientoInventarioId
+  gastoOperativo GastoOperativo?
+
+  @@index([serialId])
+  @@index([productoId, tipoMovimiento, creadoEn])
+  @@index([empresaId, creadoEn])
+  @@index([ticketId])
+  @@index([bodegaOrigenId])
+  @@index([bodegaDestinoId])
+}
+
+model ClienteInstalacionMedia {
+  id            Int @id @default(autoincrement())
+  instalacionId Int
+  mediaId       Int
+
+  tipo        TipoEvidenciaClienteOperacion @default(OTRO)
+  descripcion String?
+  orden       Int                           @default(0)
+
+  creadoEn DateTime @default(now())
+
+  instalacion ClienteInstalacion @relation(fields: [instalacionId], references: [id], onDelete: Cascade)
+  media       Media              @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([instalacionId, mediaId])
+  @@index([mediaId])
+}
+
+model ClienteInstalacionTecnico {
+  id            Int  @id @default(autoincrement())
+  instalacionId Int
+  tecnicoId     Int?
+
+  rol RolTecnicoOperacionCliente @default(APOYO)
+
+  esResponsable Boolean @default(false)
+  tiempoMinutos Int?
+  observaciones String?
+
+  tecnicoNombreSnapshot String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  instalacion ClienteInstalacion @relation(fields: [instalacionId], references: [id], onDelete: Cascade)
+  tecnico     Usuario?           @relation("InstalacionTecnicoUsuario", fields: [tecnicoId], references: [id], onDelete: SetNull)
+
+  @@index([instalacionId])
+  @@index([tecnicoId])
+}
+
+model ClienteInstalacionEquipo {
+  id            Int @id @default(autoincrement())
+  instalacionId Int
+
+  productoId             Int?
+  serialProductoId       Int?
+  movimientoInventarioId Int?
+
+  descripcion String?
+  cantidad    Decimal @default(1) @db.Decimal(10, 2)
+
+  costoUnitario Decimal @default(0) @db.Decimal(12, 2)
+  costoTotal    Decimal @default(0) @db.Decimal(12, 2)
+
+  esPrincipal Boolean @default(false)
+
+  serialSnapshot String?
+  notas          String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  instalacion ClienteInstalacion @relation(fields: [instalacionId], references: [id], onDelete: Cascade)
+
+  producto             Producto?             @relation(fields: [productoId], references: [id], onDelete: SetNull)
+  serialProducto       SerialProducto?       @relation(fields: [serialProductoId], references: [id], onDelete: SetNull)
+  movimientoInventario MovimientoInventario? @relation(fields: [movimientoInventarioId], references: [id], onDelete: SetNull)
+
+  @@index([instalacionId])
+  @@index([productoId])
+  @@index([serialProductoId])
+  @@index([movimientoInventarioId])
+}
+
+model ClienteInstalacion {
+  id Int @id @default(autoincrement())
+
+  empresaId Int
+  clienteId Int
+
+  servicioInternetId Int?
+  ticketId           Int?
+
+  asesorId        Int?
+  creadoPorId     Int?
+  completadoPorId Int?
+
+  tipo   TipoInstalacionCliente   @default(NUEVA)
+  estado EstadoInstalacionCliente @default(PROGRAMADA)
+
+  fechaProgramada         DateTime?
+  fechaInicio             DateTime?
+  fechaFinalizacion       DateTime?
+  fechaCancelacion        DateTime?
+  fechaActivacionServicio DateTime?
+
+  descripcion   String?
+  motivo        String?
+  observaciones String?
+  resultado     String?
+
+  direccionInstalacion String?
+  referenciaUbicacion  String?
+  latitud              Float?
+  longitud             Float?
+
+  costoInstalacion    Decimal @default(0) @db.Decimal(12, 2)
+  costoMateriales     Decimal @default(0) @db.Decimal(12, 2)
+  costoManoObra       Decimal @default(0) @db.Decimal(12, 2)
+  costoOtros          Decimal @default(0) @db.Decimal(12, 2)
+  montoCobradoCliente Decimal @default(0) @db.Decimal(12, 2)
+  // saldoPendiente      Decimal @default(0) @db.Decimal(12, 2)
+
+  notasCostos String?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  empresa          Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  cliente          ClienteInternet   @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  servicioInternet ServicioInternet? @relation(fields: [servicioInternetId], references: [id], onDelete: SetNull)
+  ticket           TicketSoporte?    @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  asesor        Usuario? @relation("InstalacionAsesor", fields: [asesorId], references: [id], onDelete: SetNull)
+  creadoPor     Usuario? @relation("InstalacionCreadoPor", fields: [creadoPorId], references: [id], onDelete: SetNull)
+  completadoPor Usuario? @relation("InstalacionCompletadoPor", fields: [completadoPorId], references: [id], onDelete: SetNull)
+
+  tecnicos         ClienteInstalacionTecnico[]
+  evidencias       ClienteInstalacionMedia[]
+  equipos          ClienteInstalacionEquipo[]
+  gastosOperativos GastoOperativo[]
+
+  // clienteInstalacionAccesos ClienteInstalacionAcceso[]
+
+  equiposAccesoAsignados   ClienteAccesoEquipo[]     @relation("AccesoEquipoInstalacionAsignacion")
+  clienteInstalacionAcceso ClienteInstalacionAcceso?
+
+  equiposAccesoRetirados ClienteAccesoEquipo[] @relation("AccesoEquipoInstalacionRetiro")
+
+  configuracionesTecnicas ClienteAccesoConfiguracionTecnica[]
+
+  operacionesPppoe PppoeOperacion[]
+  auditoriasPppoe  PppoeAuditoria[]
+
+  @@index([empresaId, estado])
+  @@index([empresaId, clienteId])
+  @@index([clienteId, fechaFinalizacion])
+  @@index([servicioInternetId])
+  @@index([ticketId])
+  @@index([asesorId])
+  @@index([creadoPorId])
+  @@index([completadoPorId])
+  @@index([estado, fechaProgramada])
+}
+
+// DESINSTALACION
+model ClienteDesinstalacion {
+  id Int @id @default(autoincrement())
+
+  empresaId Int
+  clienteId Int
+
+  servicioInternetId Int?
+  ticketId           Int?
+
+  accesoInternetId Int?
+
+  solicitadoPorId Int?
+  ejecutadoPorId  Int?
+  creadoPorId     Int?
+
+  tipo   TipoDesinstalacionCliente    @default(COMPLETA)
+  motivo MotivoDesinstalacionCliente?
+  estado EstadoDesinstalacionCliente  @default(PROGRAMADA)
+
+  fechaSolicitud    DateTime?
+  fechaProgramada   DateTime?
+  fechaInicio       DateTime?
+  fechaFinalizacion DateTime?
+  fechaCancelacion  DateTime?
+
+  requiereRetiroEquipo Boolean @default(true)
+  equipoRecuperado     Boolean @default(false)
+
+  saldoClienteAlMomento Decimal @default(0) @db.Decimal(12, 2)
+  costoDesinstalacion   Decimal @default(0) @db.Decimal(12, 2)
+  costoTransporte       Decimal @default(0) @db.Decimal(12, 2)
+  costoManoObra         Decimal @default(0) @db.Decimal(12, 2)
+  costoOtros            Decimal @default(0) @db.Decimal(12, 2)
+
+  direccionServicio   String?
+  referenciaUbicacion String?
+  latitud             Float?
+  longitud            Float?
+
+  firmadoPor  String?
+  dpiFirmante String?
+  conforme    Boolean?
+
+  observaciones String?
+  resultado     String?
+  metadata      Json?
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  empresa          Empresa           @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  cliente          ClienteInternet   @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  servicioInternet ServicioInternet? @relation(fields: [servicioInternetId], references: [id], onDelete: SetNull)
+  ticket           TicketSoporte?    @relation(fields: [ticketId], references: [id], onDelete: SetNull)
+
+  solicitadoPor Usuario? @relation("DesinstalacionSolicitadoPor", fields: [solicitadoPorId], references: [id], onDelete: SetNull)
+  ejecutadoPor  Usuario? @relation("DesinstalacionEjecutadoPor", fields: [ejecutadoPorId], references: [id], onDelete: SetNull)
+  creadoPor     Usuario? @relation("DesinstalacionCreadoPor", fields: [creadoPorId], references: [id], onDelete: SetNull)
+
+  tecnicos                           ClienteDesinstalacionTecnico[]
+  evidencias                         ClienteDesinstalacionMedia[]
+  equipos                            ClienteDesinstalacionEquipo[]
+  gastosOperativos                   GastoOperativo[]
+  clienteDesinstalacionAutorizacions ClienteDesinstalacionAutorizacion[]
+
+  accesoInternet ClienteAccesoInternet? @relation(fields: [accesoInternetId], references: [id], onDelete: SetNull)
+
+  operacionesPppoe PppoeOperacion[]
+  auditoriasPppoe  PppoeAuditoria[]
+
+  @@index([empresaId, estado])
+  @@index([empresaId, clienteId])
+  @@index([clienteId, fechaFinalizacion])
+  @@index([servicioInternetId])
+  @@index([ticketId])
+  @@index([solicitadoPorId])
+  @@index([ejecutadoPorId])
+  @@index([creadoPorId])
+  @@index([estado, fechaProgramada])
+  @@index([accesoInternetId])
+}
+
+model ClienteDesinstalacionTecnico {
+  id                    Int                        @id @default(autoincrement())
+  desinstalacionId      Int
+  tecnicoId             Int?
+  rol                   RolTecnicoOperacionCliente @default(APOYO)
+  esResponsable         Boolean                    @default(false)
+  tiempoMinutos         Int?
+  observaciones         String?
+  tecnicoNombreSnapshot String?
+  creadoEn              DateTime                   @default(now())
+  actualizadoEn         DateTime                   @updatedAt
+  desinstalacion        ClienteDesinstalacion      @relation(fields: [desinstalacionId], references: [id], onDelete: Cascade)
+  tecnico               Usuario?                   @relation("DesinstalacionTecnicoUsuario", fields: [tecnicoId], references: [id], onDelete: SetNull)
+
+  @@index([desinstalacionId])
+  @@index([tecnicoId])
+}
+
+model ClienteDesinstalacionMedia {
+  id               Int                           @id @default(autoincrement())
+  desinstalacionId Int
+  mediaId          Int
+  tipo             TipoEvidenciaClienteOperacion @default(OTRO)
+  descripcion      String?
+  orden            Int                           @default(0)
+  creadoEn         DateTime                      @default(now())
+  desinstalacion   ClienteDesinstalacion         @relation(fields: [desinstalacionId], references: [id], onDelete: Cascade)
+  media            Media                         @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@unique([desinstalacionId, mediaId])
+  @@index([mediaId])
+}
+
+model ClienteDesinstalacionEquipo {
+  id                     Int  @id @default(autoincrement())
+  desinstalacionId       Int
+  productoId             Int?
+  serialProductoId       Int?
+  movimientoInventarioId Int?
+  bodegaDestinoId        Int?
+
+  accesoEquipoId Int? @unique
+
+  accesoEquipo ClienteAccesoEquipo? @relation(fields: [accesoEquipoId], references: [id], onDelete: Restrict)
+
+  descripcion       String?
+  cantidad          Decimal              @default(1) @db.Decimal(10, 2)
+  estadoRetiro      EstadoEquipoRetirado @default(RECUPERADO_BUENO)
+  costoRecuperacion Decimal              @default(0) @db.Decimal(12, 2)
+  serialSnapshot    String?
+  notas             String?
+  creadoEn          DateTime             @default(now())
+  actualizadoEn     DateTime             @updatedAt
+
+  desinstalacion       ClienteDesinstalacion @relation(fields: [desinstalacionId], references: [id], onDelete: Cascade)
+  producto             Producto?             @relation(fields: [productoId], references: [id], onDelete: SetNull)
+  serialProducto       SerialProducto?       @relation(fields: [serialProductoId], references: [id], onDelete: SetNull)
+  movimientoInventario MovimientoInventario? @relation(fields: [movimientoInventarioId], references: [id], onDelete: SetNull)
+  bodegaDestino        Bodega?               @relation(fields: [bodegaDestinoId], references: [id], onDelete: SetNull)
+
+  @@index([desinstalacionId])
+  @@index([productoId])
+  @@index([serialProductoId])
+  @@index([movimientoInventarioId])
+  @@index([bodegaDestinoId])
+}
+
+model ClienteEstadoHistorial {
+  id Int @id @default(autoincrement())
+
+  empresaId Int
+  clienteId Int
+
+  tipoCambio             TipoCambioEstadoCliente
+  estadoAnterior         EstadoCliente?
+  estadoNuevo            EstadoCliente?
+  isEliminadoAnterior    Boolean?
+  isEliminadoNuevo       Boolean?
+  whatsappActivoAnterior Boolean?
+  whatsappActivoNuevo    Boolean?
+  motivo                 String?
+  descripcion            String?
+  cambiadoPorId          Int?
+  creadoEn               DateTime                @default(now())
+
+  empresa     Empresa         @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  cliente     ClienteInternet @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  cambiadoPor Usuario?        @relation("ClienteEstadoCambiadoPor", fields: [cambiadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([clienteId, creadoEn])
+  @@index([empresaId, tipoCambio])
+  @@index([cambiadoPorId])
+}
+
+model ClienteDesinstalacionAutorizacion {
+  id Int @id @default(autoincrement())
+
+  desinstalacionId Int
+
+  solicitadoPorId Int?
+  autorizadoPorId Int?
+
+  estado EstadoAutorizacionDesinstalacion @default(PENDIENTE)
+
+  motivoSolicitud       String?
+  comentarioAutorizador String?
+
+  fechaSolicitud DateTime  @default(now())
+  fechaRespuesta DateTime?
+
+  desinstalacion ClienteDesinstalacion @relation(fields: [desinstalacionId], references: [id], onDelete: Cascade)
+
+  solicitadoPor Usuario? @relation("DesinstalacionAutorizacionSolicitadoPor", fields: [solicitadoPorId], references: [id], onDelete: SetNull)
+  autorizadoPor Usuario? @relation("DesinstalacionAutorizacionAutorizadoPor", fields: [autorizadoPorId], references: [id], onDelete: SetNull)
+
+  @@index([desinstalacionId])
+  @@index([estado])
+  @@index([autorizadoPorId])
+}
+
+// CONFORMIDAD DE TICKET
+
+enum TicketConformidadResultado {
+  PENDIENTE
+  CONFORME
+  REQUIERE_RETRABAJO
+}
+
+model TicketConformidad {
+  id Int @id @default(autoincrement())
+
+  ticketId          Int
+  tecnicoAsignadoId Int?
+  creadoPorId       Int?
+
+  resultado TicketConformidadResultado @default(PENDIENTE)
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  respondidoEn DateTime?
+
+  ticket TicketSoporte @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  clienteId Int?
+
+  cliente ClienteInternet? @relation(fields: [clienteId], references: [id])
+
+  tecnicoAsignado Usuario? @relation("TicketConformidadTecnicoAsignado", fields: [tecnicoAsignadoId], references: [id])
+
+  creadoPor Usuario? @relation("TicketConformidadCreadaPor", fields: [creadoPorId], references: [id])
+
+  firmas  TicketFirma[]
+  enlaces TicketConformidadEnlace[]
+
+  @@index([ticketId])
+  @@index([clienteId])
+  @@index([tecnicoAsignadoId])
+  @@index([creadoPorId])
+  @@index([resultado])
+  @@index([resultado, creadoEn])
+  @@index([ticketId, creadoEn])
+}
+
+model TicketFirma {
+  id Int @id @default(autoincrement())
+
+  conformidadId Int
+
+  tipo TicketFirmaTipo
+
+  usuarioFirmanteId Int?
+
+  nombreFirmante   String
+  telefonoFirmante String?
+
+  origen TicketFirmaOrigen
+
+  ipOrigen  String?
+  userAgent String?
+
+  firmadoEn DateTime @default(now())
+
+  conformidad TicketConformidad @relation(fields: [conformidadId], references: [id], onDelete: Cascade)
+
+  usuarioFirmante Usuario? @relation("TicketFirmaUsuario", fields: [usuarioFirmanteId], references: [id])
+
+  mediaId Int @unique
+
+  media Media @relation("TicketFirmaMedia", fields: [mediaId], references: [id])
+
+  //
+  // Relación Media pendiente de adecuar
+  // al modelo Media real.
+  //
+
+  @@unique([conformidadId, tipo])
+  @@index([conformidadId])
+  @@index([usuarioFirmanteId])
+  @@index([tipo, firmadoEn])
+}
+
+model TicketConformidadEnlace {
+  id Int @id @default(autoincrement())
+
+  conformidadId Int
+
+  tokenHash String @unique
+
+  canal TicketConformidadCanal
+
+  telefonoDestino String?
+
+  expiraEn DateTime
+
+  usadoEn    DateTime?
+  revocadoEn DateTime?
+
+  creadoPorId Int?
+
+  creadoEn DateTime @default(now())
+
+  conformidad TicketConformidad @relation(fields: [conformidadId], references: [id], onDelete: Cascade)
+
+  creadoPor Usuario? @relation("TicketConformidadEnlaceCreadoPor", fields: [creadoPorId], references: [id])
+
+  @@index([conformidadId])
+  @@index([creadoPorId])
+  @@index([expiraEn])
+  @@index([conformidadId, creadoEn])
+}
+
+// TICKET FIRMAS ENUMS
+enum TicketConformidadCanal {
+  QR
+  WHATSAPP
+  LINK
+}
+
+enum TicketFirmaTipo {
+  CLIENTE
+  TECNICO
+}
+
+enum TicketFirmaOrigen {
+  CRM
+  PUBLICO
+}
+
+// ============================================================
+// INSTALACIONES Y DESINSTALACIONES
+// ============================================================
+
+enum EstadoInstalacionCliente {
+  PROGRAMADA
+  EN_PROCESO
+  COMPLETADA
+  CANCELADA
+  FALLIDA
+  REPROGRAMADA
+}
+
+enum TipoInstalacionCliente {
+  NUEVA
+  REINSTALACION
+  TRASLADO
+  CAMBIO_EQUIPO
+  MIGRACION_PLAN
+  MIGRACION_TECNOLOGIA
+  OTRO
+}
+
+enum EstadoDesinstalacionCliente {
+  PROGRAMADA
+  EN_PROCESO
+  COMPLETADA
+  CANCELADA
+  FALLIDA
+}
+
+enum TipoDesinstalacionCliente {
+  COMPLETA
+  PARCIAL
+  RETIRO_EQUIPO
+  CAMBIO_DOMICILIO
+  CANCELACION_SERVICIO
+  OTRO
+}
+
+enum MotivoDesinstalacionCliente {
+  VOLUNTARIA
+  MORA
+  CAMBIO_DOMICILIO
+  MAL_SERVICIO
+  FRAUDE
+  FALLA_TECNICA
+  CAMBIO_PROVEEDOR
+  CLIENTE_NO_LOCALIZADO
+  OTRO
+}
+
+enum EstadoAutorizacionDesinstalacion {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  ANULADA
+}
+
+enum RolTecnicoOperacionCliente {
+  RESPONSABLE
+  APOYO
+  SUPERVISOR
+  COBRADOR
+  OTRO
+}
+
+enum TipoEvidenciaClienteOperacion {
+  ANTES
+  DESPUES
+  EQUIPO
+  ROUTER
+  ONU
+  ANTENA
+  CABLEADO
+  UBICACION
+  FIRMA
+  BOLETA
+  RECIBO
+  DOCUMENTO
+  OTRO
+}
+
+enum EstadoEquipoRetirado {
+  RECUPERADO_BUENO
+  RECUPERADO_DANADO
+  NO_RECUPERADO
+  PERDIDO
+  CLIENTE_LO_CONSERVA
+  OTRO
+}
+
+enum TipoCambioEstadoCliente {
+  CAMBIO_ESTADO
+  SOFT_DELETE
+  RESTAURACION
+  DESINSTALACION
+  REINSTALACION
+  WHATSAPP_ACTIVADO
+  WHATSAPP_DESACTIVADO
+  OTRO
+  EXCLUSION_CORTE
+  FIN_EXCLUSION_CORTE
+}
+
+enum ModoCorteZona {
+  DESACTIVADO
+  SOLO_LISTA
+  CON_APROBACION
+  AUTOMATICO
+}
+
+// ============================================================
+// ACCESOS DE INTERNET Y CONFIGURACIÓN TÉCNICA
+// ============================================================
+
+enum TecnologiaAccesoInternet {
+  FIBRA_GPON
+  INALAMBRICO
+  ETHERNET
+  OTRO
+}
+
+enum MetodoAutenticacionInternet {
+  PPPOE
+  DHCP
+  IP_ESTATICA
+  NINGUNO
+}
+
+enum EstadoAccesoInternet {
+  PENDIENTE
+  CONFIGURANDO
+  ACTIVO
+  SUSPENDIDO
+  BAJA
+}
+
+enum AccionInstalacionAcceso {
+  CREADO
+  MODIFICADO
+  RETIRADO
+}
+
+enum RolEquipoAcceso {
+  ONU
+  ONT
+  ROUTER
+  REPETIDOR
+  ANTENA_CPE
+  CONVERTIDOR
+  POE
+  SWITCH
+  OTRO
+}
+
+enum ModoOperacionEquipo {
+  ROUTER
+  BRIDGE
+  ACCESS_POINT
+  REPETIDOR
+  CLIENTE
+  OTRO
+}
+
+enum BandaWifi {
+  GHZ_2_4
+  GHZ_5
+  DOBLE_BANDA
+}
+
+// ============================================================
+// PPPoE: CUENTAS, OPERACIONES Y AUDITORÍA
+// ============================================================
+
+// enum EstadoCuentaPppoe {
+//   PENDIENTE_ACTIVACION
+//   EN_INSTALACION
+//   EN_ACTIVACION
+//   ACTIVA
+//   SUSPENDIDA
+//   EN_DESINSTALACION
+//   ELIMINADA
+//   ERROR
+// }
+
+enum EstadoCuentaPppoe {
+  PENDIENTE_CREACION
+  EN_INSTALACION
+  PENDIENTE_ACTIVACION
+  EN_ACTIVACION
+  ACTIVA
+  EN_SUSPENSION
+  SUSPENDIDA
+  EN_DESINSTALACION
+  ELIMINADA
+  CANCELADA
+  ERROR
+}
+
+enum TipoOperacionPppoe {
+  CREAR_SECRET
+  ACTIVAR_SECRET
+  SUSPENDER_SERVICIO
+  ELIMINAR_SECRET
+}
+
+enum OrigenOperacionPppoe {
+  OPERADOR
+  SISTEMA
+  COBRANZA_AUTOMATICA
+}
+
+enum EstadoOperacionPppoe {
+  PENDIENTE
+  AUTORIZADA
+  EJECUTANDO
+  EXITOSA
+  PARCIAL
+  FALLIDA
+  CANCELADA
+}
+
+enum TipoPasoPppoe {
+  CONECTAR_ROUTER
+  BUSCAR_SECRET
+
+  AGREGAR_SECRET
+  CONFIRMAR_SECRET
+
+  HABILITAR_SECRET
+  DESHABILITAR_SECRET
+
+  REMOVER_SESION_ACTIVA
+  ELIMINAR_SECRET
+}
+
+enum CanalOperacionPppoe {
+  SSH
+  ROUTEROS_API
+  MANUAL
+}
+
+enum EstadoPasoPppoe {
+  PENDIENTE
+  EJECUTANDO
+  EXITOSO
+  FALLIDO
+  OMITIDO
+}
+
+enum AccionAuditoriaPppoe {
+  PERFIL_HOMOLOGADO
+  PERFIL_ACTUALIZADO
+  PERFIL_ACTIVADO
+  PERFIL_DESACTIVADO
+
+  PREALTA_CREADA
+  CONTRASENA_GENERADA
+
+  CREACION_AUTORIZADA
+  SECRET_CREADO
+
+  SERVICIO_ACTIVADO
+
+  SERVICIO_SUSPENDIDO
+  SESION_ACTIVA_REMOVIDA
+
+  DESINSTALACION_AUTORIZADA
+  SECRET_ELIMINADO
+
+  REAUTENTICACION_FALLIDA
+
+  OPERACION_CREADA
+  OPERACION_INICIADA
+  OPERACION_REINTENTADA
+  OPERACION_RECUPERADA
+  OPERACION_EXITOSA
+  OPERACION_FALLIDA
+  OPERACION_PARCIAL
+  OPERACION_CANCELADA
+
+  HOJA_VISUALIZADA
+  HOJA_GENERADA
+
+  // ADOPCIÓN DE CUENTAS EXISTENTES
+  CUENTA_EXTERNA_VERIFICADA
+  CUENTA_EXTERNA_VERIFICACION_FALLIDA
+  CUENTA_EXTERNA_ADOPTADA
+}
+
+// ============================================================
+// SOPORTE, OPERACIONES Y GASTOS
+// ============================================================
+
+enum CanalOrigen {
+  ADMIN // desde el panel
+  PORTAL // portal del cliente
+  WHATSAPP // bot o agente WA
+  BOT // chatbot automático
+  LLAMADA // call center / teléfono
+  APP // app móvil del técnico
+  OTRO
+}
+
+enum NivelComplejidad {
+  BASICO // reset, reinicio, config simple
+  INTERMEDIO // cambio de equipo, redropeo
+  AVANZADO // fibra cortada, falla de OLT
+  CRITICO // afecta múltiples clientes o infraestructura
+}
+
+enum TipoGasto {
+  COMBUSTIBLE
+  HERRAMIENTA
+  MATERIAL
+  VIATICO
+  TRANSPORTE
+  SERVICIO
+  OTRO
+}
+
+enum EstadoGasto {
+  BORRADOR // registrado, sin confirmar
+  CONFIRMADO // listo para asignar a tickets
+  APROBADO // revisado por admin
+  RECHAZADO
+  ANULADO
+}
+
+enum SlaBucket {
+  MENOR_24H
+  H_24_48
+  H_48_72
+  H_72_96
+  MAYOR_96H
+}
+
+enum EstadoTicketSoporte {
+  NUEVO
+  ABIERTA
+  EN_PROCESO
+  PENDIENTE
+  PENDIENTE_CLIENTE
+  PENDIENTE_TECNICO
+  RESUELTA
+  CANCELADA
+  ARCHIVADA
+  CERRADO
+  PENDIENTE_REVISION
+}
+
+enum PrioridadTicketSoporte {
+  BAJA
+  MEDIA
+  ALTA
+  URGENTE
+}
+
+enum EstadoMetaTicket {
+  CANCELADO
+  ABIERTO
+  FINALIZADO
+  CERRADO
+}
+
+enum EstadoMetaTickets {
+  ACTIVO
+  CERRADO
+  CANCELADO
+}
+
+// ============================================================
+// INVENTARIO, BODEGAS, SERIALES Y HERRAMIENTAS
+// ============================================================
+
+enum TipoBodega {
+  ALMACEN // bodega/almacén físico
+  VEHICULO // vehículo de técnico
+  OFICINA // oficina / mostrador
+  EXTERNO // bodega de tercero o proveedor
+}
+
+enum TipoMovimiento {
+  ENTRADA // compra o devolución de campo
+  SALIDA // consumido en ticket o trabajo
+  AJUSTE_POSITIVO // corrección de conteo hacia arriba
+  AJUSTE_NEGATIVO // corrección de conteo hacia abajo
+  TRANSFERENCIA // entre bodegas
+}
+
+enum EstadoSerial {
+  EN_STOCK
+  PRESTADO
+  INSTALADO
+  DEFECTUOSO
+  EN_REPARACION
+  EXTRAVIADO
+  DADO_DE_BAJA
+}
+
+enum EstadoPrestamoHerramienta {
+  PRESTADO // salió y aún no regresa
+  DEVUELTO // regresó bien
+  DEVUELTO_DANADO // regresó, pero dañado
+  PERDIDO // no regresó
+  CANCELADO // préstamo anulado
+}
+
+// ============================================================
+// CLIENTES, SERVICIOS Y USUARIOS
+// ============================================================
+
+enum EstadoCliente {
+  ACTIVO
+  SUSPENDIDO
+  DESINSTALADO
+  PENDIENTE_ACTIVO
+  EN_INSTALACION
+  PAGO_PENDIENTE // NO USAR
+  ATRASADO // NO USAR
+  MOROSO // NO USAR
+}
+
+enum EstadoCobranzaCliente {
+  AL_DIA
+  PAGO_PENDIENTE
+  ATRASADO
+  MOROSO
+}
+
+enum EstadoClienteServicio {
+  ACTIVO
+  SUSPENDIDO
+  CANCELADO
+}
+
+enum EstadoServicio {
+  ACTIVO
+  INACTIVO
+}
+
+enum EstadoServicioMikrotik {
+  SIN_MIKROTIK
+  ACTIVO
+  SUSPENDIDO
+  PENDIENTE_APLICAR
+  ERROR
+}
+
+// enum RolUsuario {
+//   TECNICO
+//   OFICINA
+//   ADMIN
+//   SUPER_ADMIN
+//   COBRADOR
+// }
+
+enum RolUsuario {
+  SUPER_ADMIN
+  ADMIN
+
+  COORDINADOR_OPERACIONES
+
+  OFICINA
+  TIENDA
+
+  TECNICO
+  COBRADOR
+}
+
+// ============================================================
+// FACTURACIÓN, PAGOS Y COBRANZA
+// ============================================================
+
+enum OrigenPago {
+  RUTA
+  OFICINA
+  TRANSFERENCIA
+  EN_LINEA
+}
+
+enum MetodoPago {
+  EFECTIVO
+  TARJETA
+  TRANSFERENCIA
+  PAYPAL
+}
+
+enum MetodoPagoFacturaInternet {
+  EFECTIVO
+  TARJETA
+  DEPOSITO
+  PAYPAL
+  PENDIENTE
+  OTRO
+}
+
+enum TipoFactura {
+  INTERNET
+  SERVICIO_ADICIONAL
+}
+
+enum EstadoFactura {
+  PENDIENTE
+  PAGADA
+  ATRASADA
+  CANCELADA
+}
+
+enum EstadoFacturaInternet {
+  PENDIENTE
+  PAGADA
+  ATRASADA
+  CANCELADA
+}
+
+enum StateFacturaInternet {
+  PENDIENTE
+  PAGADA
+  VENCIDA
+  ANULADA
+  PARCIAL
+}
+
+enum EstadoCobro {
+  COBRADO
+  SIN_COBRAR
+}
+
+enum ResultadoRecordatorioPago {
+  PENDIENTE
+  PAGADO
+  OTRO
+}
+
+enum TipoPlantilla {
+  GENERACION_FACTURA
+  RECORDATORIO_1
+  RECORDATORIO_2
+  AVISO_PAGO
+  SUSPENSION
+  CORTE
+}
+
+// ============================================================
+// RUTAS DE COBRO
+// ============================================================
+
+enum EstadoAsignacionRuta {
+  ASIGNADA
+  EN_PROCESO
+  COBRADA
+  CANCELADA
+  REASIGNADA
+}
+
+enum EstadoRutaTurno {
+  ABIERTA
+  EN_CURSO
+  CERRADA
+  ANULADA
+}
+
+enum EstadoRuta {
+  ACTIVO
+  CERRADO
+  CANCELADO
+  EN_CURSO
+  ASIGNADA
+}
+
+// ============================================================
+// CRÉDITOS
+// ============================================================
+
+enum TipoPlantillaLegal {
+  CONTRATO
+  PAGARE
+}
+
+enum TipoArchivoCliente {
+  DPI
+  CASA
+  NEGOCIO
+  RECIBO_LUZ
+  OTRO
+}
+
+enum EstadoCredito {
+  ACTIVO
+  EN_MORA
+  COMPLETADO
+  CANCELADO
+}
+
+enum EstadoCuota {
+  PENDIENTE
+  PARCIAL
+  PAGADA
+  VENCIDA
+}
+
+enum FrecuenciaPago {
+  MENSUAL
+  QUINCENAL
+  SEMANAL
+  CUSTOM
+}
+
+enum InteresTipo {
+  FIJO
+  VARIABLE
+}
+
+enum OrigenCredito {
+  TIENDA
+  CAMPO
+  ONLINE
+  REFERIDO
+  USUARIO
+}
+
+enum EstadoMora {
+  PENDIENTE
+  PAGADA
+}
+
+// ============================================================
+// NOTIFICACIONES
+// ============================================================
+
+enum CategoriaNotificacion {
+  SISTEMA // cosas generales del sistema
+  FACTURACION // facturas, pagos, periodos
+  COBRANZA // cortes, avisos de morosidad, rutas
+  SOPORTE // tickets de soporte
+  RUTA_COBRO // eventos de rutas / cobradores
+  CLIENTE // alta/baja de clientes, cambios de servicio
+  BOT
+  OTROS
+}
+
+enum SeveridadNotificacion {
+  INFO
+  EXITO
+  ALERTA
+  ERROR
+  CRITICA
+}
+
+enum AudienciaNotificacion {
+  USUARIOS // usuarios específicos (join table)
+  ROL // usuarios por rol (igual termina en join por usuario)
+  EMPRESA // todos los usuarios de la empresa
+  GLOBAL // todo el sistema (multi-empresa)
+}
+
+// ============================================================
+// ARCHIVOS, MEDIA Y ALMACENAMIENTO
+// ============================================================
+
+enum TipoMedia {
+  IMAGEN
+  VIDEO
+  DOCUMENTO
+  AUDIO
+  OTRO
+}
+
+enum EstadoMedia {
+  PENDIENTE
+  PROCESANDO
+  LISTO
+  FALLIDO
+}
+
+enum ProveedorStorage {
+  DO_SPACES
+  AWS_S3
+  GCS
+  AZURE
+  LOCAL
+}
+
+enum CategoriaMedia {
+  CLIENTE_GENERAL
+  CLIENTE_CONTRATO
+  CLIENTE_INSTALACION
+  CLIENTE_DESINSTALACION
+  CLIENTE_ELIMINACION
+  SOPORTE_TICKET
+  OTRO
+}
+
+/// Campaña de WhatsApp: la plantilla enviada y quién la lanzó.
+model CampaniaMensaje {
+  id           Int                    @id @default(autoincrement())
+  plantilla    String
+  idioma       String
+  imagenUrl    String?
+  estado       EstadoCampaniaMensaje  @default(EN_CURSO)
+  creadoPorId  Int?
+  creadoEn     DateTime               @default(now())
+  /// Último avance del envío: si deja de moverse, la campaña quedó interrumpida.
+  actividadEn  DateTime
+  finalizadaEn DateTime?
+  creadoPor    Usuario?               @relation("CampaniaMensajeCreadaPor", fields: [creadoPorId], references: [id], onDelete: SetNull)
+  envios       EnvioCampaniaMensaje[]
+
+  @@index([estado])
+}
+
+/// Un destino de una campaña (cliente y teléfono) con su resultado.
+model EnvioCampaniaMensaje {
+  id                 Int                @id @default(autoincrement())
+  campaniaId         Int
+  clienteId          Int
+  /// Número usado en ese momento; vacío si el cliente se omitió sin número.
+  telefono           String?
+  estado             EstadoEnvioMensaje @default(PENDIENTE)
+  /// Código estable de por qué se omitió o falló.
+  motivo             String?
+  detalle            String?
+  mensajeProveedorId String?
+  intentadoEn        DateTime?
+  campania           CampaniaMensaje    @relation(fields: [campaniaId], references: [id], onDelete: Restrict)
+  cliente            ClienteInternet    @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+
+  @@unique([campaniaId, clienteId, telefono])
+  @@index([campaniaId, estado])
+  @@index([clienteId])
+}
+
+enum EstadoCampaniaMensaje {
+  EN_CURSO
+  COMPLETADA
+  INTERRUMPIDA
+}
+
+enum EstadoEnvioMensaje {
+  PENDIENTE
+  ENVIANDO
+  ENVIADO
+  FALLIDO
+  OMITIDO
+  SIN_CONFIRMAR
+}
+
+/// Cola de comunicaciones automáticas a un cliente (factura, recordatorios,
+/// mora, suspensión, reactivación). Se registra antes de enviar y sale solo de
+/// 10:00 a 18:00 de Guatemala. La clave de idempotencia evita registrarla dos veces.
+model ComunicacionCliente {
+  id                  Int                       @id @default(autoincrement())
+  clienteId           Int
+  tipo                TipoComunicacionCliente
+  /// Plantilla de WhatsApp; vacía si no está configurada (no se envía).
+  plantilla           String?
+  /// Números usados al intentar el envío.
+  destinos            String[]
+  /// Valores de las variables del cuerpo, en orden.
+  variables           Json
+  estado              EstadoComunicacionCliente @default(PENDIENTE)
+  /// Código estable de por qué se omitió o no se entregó.
+  motivoEstado        String?
+  intentos            Int                       @default(0)
+  programadaPara      DateTime
+  primerIntentoEn     DateTime?
+  enviadaEn           DateTime?
+  proveedorMensajeIds String[]
+  errorCodigo         String?
+  claveIdempotencia   String                    @unique
+  facturaInternetId   Int?
+  casoMoraId          Int?
+  renglonCorteId      Int?
+  creadoEn            DateTime                  @default(now())
+  actualizadoEn       DateTime                  @updatedAt
+  cliente             ClienteInternet           @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  casoMora            CasoMora?                 @relation(fields: [casoMoraId], references: [id], onDelete: Restrict)
+  renglonCorte        RenglonCorte?             @relation(fields: [renglonCorteId], references: [id], onDelete: Restrict)
+
+  @@index([estado, programadaPara])
+  @@index([clienteId, creadoEn])
+}
+
+enum TipoComunicacionCliente {
+  FACTURA_GENERADA
+  RECORDATORIO_1
+  RECORDATORIO_2
+  DIA_PAGO
+  AVISO_MORA
+  SUSPENSION
+  REACTIVACION
+}
+
+enum EstadoComunicacionCliente {
+  PENDIENTE
+  ENVIANDO
+  ENVIADA
+  FALLIDA
+  OMITIDA
+  NO_ENTREGABLE
+  SIN_CONFIRMAR
+}
+
+/// ======================================================================
+/// TAREAS PROGRAMADAS
+/// ======================================================================
+
+/// Registro de cada ejecución de una tarea programada o de una etapa de la
+/// jornada. La fila hace también de candado por arriendo: quien la tiene en
+/// EJECUTANDO con `bloqueadoHasta` vigente es el único que trabaja en ella.
+/// `intentos` sube en cada retoma y sirve de versión para las escrituras.
+/// Es una bitácora: guarda ids sin llaves foráneas.
+model TareaProgramadaEjecucion {
+  id                 Int                   @id @default(autoincrement())
+  /// Identifica la intención: `<TAREA>:<fecha>`, `<ETAPA>:zona-<id>:<fecha>`…
+  clave              String                @unique
+  tarea              String
+  facturacionZonaId  Int?
+  fechaOperativa     DateTime              @db.Date
+  origen             OrigenTareaProgramada @default(PROGRAMADA)
+  ejecutadaPorId     Int?
+  estado             EstadoTareaProgramada
+  intentos           Int                   @default(1)
+  bloqueadoHasta     DateTime?
+  siguienteIntentoEn DateTime?
+  iniciadaEn         DateTime
+  finalizadaEn       DateTime?
+  procesados         Int                   @default(0)
+  errores            Int                   @default(0)
+  /// Conteos y hasta 50 errores (referencia y código). Nunca datos personales.
+  resumen            Json?
+  errorCodigo        String?
+  errorMensaje       String?
+  creadoEn           DateTime              @default(now())
+  actualizadoEn      DateTime              @updatedAt
+
+  @@index([fechaOperativa, tarea])
+  @@index([estado, bloqueadoHasta])
+}
+
+enum EstadoTareaProgramada {
+  EJECUTANDO
+  COMPLETADA
+  COMPLETADA_CON_ERRORES
+  FALLIDA
+}
+
+enum OrigenTareaProgramada {
+  PROGRAMADA
+  MANUAL
+}
+
+/// Foto de la cartera al cerrar cada mes (gráficas de evolución del dashboard).
+/// Una por mes; se toma el día 1 desde las 00:30 de Guatemala y no se reemplaza.
+model FotoMensualCartera {
+  id Int @id @default(autoincrement())
+
+  /// YYYY-MM del mes que cerró.
+  mes      String   @unique @db.VarChar(7)
+  tomadaEn DateTime
+
+  /// Clientes no eliminados, por estado de servicio.
+  totalClientes        Int
+  activos              Int
+  suspendidos          Int
+  pendientesActivacion Int
+  enInstalacion        Int
+  desinstalados        Int
+
+  /// Cobranza, sin desinstalados.
+  alDia         Int
+  pagoPendiente Int
+  atrasados     Int
+  morosos       Int
+
+  /// Deuda sin desinstalados (facturas sin pagar con saldo).
+  facturasConDeuda        Int
+  clientesConDeuda        Int
+  clientesConDeudaVencida Int
+  deuda                   Float
+  deudaVencida            Float
+  /// Lo que deben los desinstalados, aparte.
+  deudaDesinstalados      Float
+
+  creadoEn DateTime @default(now())
+}
+
+/// ======================================================================
+/// Cobranza: casos de mora, lotes de corte y su bitácora (guía de cobranza §7.5)
+/// ======================================================================
+
+enum EstadoCasoMora {
+  ABIERTO
+  EN_COLA
+  SUSPENDIDO
+  RESUELTO
+  CANCELADO
+}
+
+enum EstadoAvisoMora {
+  PENDIENTE
+  ENVIADO
+  NO_ENTREGABLE
+  OMITIDO_SIMULACION
+}
+
+enum MotivoCierreCasoMora {
+  PAGO
+  REACTIVADO
+  CLIENTE_NO_ELEGIBLE
+  EXCLUIDO_MANUAL
+  CANCELADO_MANUAL
+  CAMBIO_MODO_ZONA
+}
+
+enum OrigenLoteCorte {
+  CRON
+  MANUAL
+}
+
+enum ModoLoteCorte {
+  SIMULACION
+  REAL
+}
+
+enum EstadoLoteCorte {
+  PENDIENTE_APROBACION
+  APROBADO
+  EN_EJECUCION
+  COMPLETADO
+  COMPLETADO_CON_PENDIENTES
+  CANCELADO
+}
+
+enum EstadoRenglonCorte {
+  PENDIENTE
+  EN_PROCESO
+  SUSPENDIDO
+  FALLIDO
+  BLOQUEADO_ROUTER
+  EXCLUIDO
+  OMITIDO_PAGADO
+  OMITIDO_NO_APLICA
+  SIN_CUENTA_PPPOE
+  SIMULADO
+}
+
+enum TipoEventoLoteCorte {
+  CREADO
+  APROBADO
+  CANCELADO
+  EJECUCION_INICIADA
+  EJECUCION_TERMINADA
+  RENGLON_EXCLUIDO
+  RENGLON_REINTENTADO
+}
+
+/// Seguimiento de un cliente desde que cae en mora hasta que se resuelve.
+/// Un solo caso abierto (ABIERTO, EN_COLA, SUSPENDIDO) por cliente: índice
+/// único parcial en la migración.
+model CasoMora {
+  id                   Int                   @id @default(autoincrement())
+  clienteId            Int
+  facturacionZonaId    Int
+  estado               EstadoCasoMora        @default(ABIERTO)
+  /// Al abrir el caso.
+  facturasVencidas     Int
+  montoVencido         Decimal               @db.Decimal(12, 2)
+  /// Sin llave: una factura eliminada se borra de su tabla.
+  facturaMasAntiguaId  Int?
+  /// Congelados al abrir: un cambio de la zona no altera un caso en curso.
+  umbralAplicado       Int
+  diasGraciaAplicados  Int
+  estadoAviso          EstadoAvisoMora       @default(PENDIENTE)
+  avisoEnviadoEn       DateTime?
+  avisoPrimerIntentoEn DateTime?
+  /// Primer día (Guatemala) en que puede entrar a un lote de corte.
+  cortarDesde          DateTime?             @db.Date
+  suspendidoEn         DateTime?
+  cerradoEn            DateTime?
+  motivoCierre         MotivoCierreCasoMora?
+  cerradoPorId         Int?
+  comentarioCierre     String?
+  creadoEn             DateTime              @default(now())
+  actualizadoEn        DateTime              @updatedAt
+  cliente              ClienteInternet       @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  facturacionZona      FacturacionZona       @relation(fields: [facturacionZonaId], references: [id], onDelete: Restrict)
+  renglones            RenglonCorte[]
+  comunicaciones       ComunicacionCliente[]
+
+  @@index([facturacionZonaId, estado])
+  @@index([clienteId, creadoEn])
+  @@index([estado, creadoEn])
+}
+
+/// Lista de clientes a cortar en una zona y fecha. Un lote CRON por zona y
+/// fecha: índice único parcial en la migración. Los totales salen de los
+/// renglones al leer.
+model LoteCorte {
+  id                   Int               @id @default(autoincrement())
+  facturacionZonaId    Int
+  fechaOperativa       DateTime          @db.Date
+  origen               OrigenLoteCorte
+  modo                 ModoLoteCorte
+  estado               EstadoLoteCorte
+  creadoPorId          Int?
+  aprobadoPorId        Int?
+  aprobadoEn           DateTime?
+  ejecutadoPorId       Int?
+  ejecucionIniciadaEn  DateTime?
+  ejecucionTerminadaEn DateTime?
+  canceladoPorId       Int?
+  canceladoEn          DateTime?
+  motivoCancelacion    String?
+  creadoEn             DateTime          @default(now())
+  actualizadoEn        DateTime          @updatedAt
+  facturacionZona      FacturacionZona   @relation(fields: [facturacionZonaId], references: [id], onDelete: Restrict)
+  renglones            RenglonCorte[]
+  eventos              LoteCorteEvento[]
+
+  @@index([facturacionZonaId, fechaOperativa])
+  @@index([estado, fechaOperativa])
+}
+
+/// Un cliente dentro de un lote. Un solo renglón activo (PENDIENTE,
+/// EN_PROCESO, FALLIDO, BLOQUEADO_ROUTER) por caso: índice único parcial.
+model RenglonCorte {
+  id               Int                   @id @default(autoincrement())
+  loteCorteId      Int
+  casoMoraId       Int
+  clienteId        Int
+  /// Copia de la cuenta vigente al armar el lote (sin llaves: otro módulo).
+  accesoInternetId Int?
+  cuentaPppoeId    Int?
+  mikrotikRouterId Int?
+  estado           EstadoRenglonCorte
+  facturasVencidas Int
+  montoVencido     Decimal               @db.Decimal(12, 2)
+  /// El aviso de mora no se pudo entregar (C5).
+  sinAviso         Boolean               @default(false)
+  intentos         Int                   @default(0)
+  pppoeOperacionId Int?
+  errorCodigo      String?
+  /// Texto seguro para la pantalla; nunca salida del router.
+  errorMensaje     String?
+  excluidoPorId    Int?
+  excluidoEn       DateTime?
+  motivoExclusion  String?
+  creadoEn         DateTime              @default(now())
+  actualizadoEn    DateTime              @updatedAt
+  lote             LoteCorte             @relation(fields: [loteCorteId], references: [id], onDelete: Restrict)
+  caso             CasoMora              @relation(fields: [casoMoraId], references: [id], onDelete: Restrict)
+  cliente          ClienteInternet       @relation(fields: [clienteId], references: [id], onDelete: Restrict)
+  comunicaciones   ComunicacionCliente[]
+
+  @@index([loteCorteId, estado])
+  @@index([casoMoraId])
+  @@index([clienteId])
+}
+
+/// Bitácora del lote: solo se agregan filas.
+model LoteCorteEvento {
+  id             Int                 @id @default(autoincrement())
+  loteCorteId    Int
+  tipo           TipoEventoLoteCorte
+  renglonCorteId Int?
+  /// Quien lo hizo; null si fue la jornada.
+  usuarioId      Int?
+  /// Conteos o motivo; nunca datos personales.
+  detalle        Json?
+  creadoEn       DateTime            @default(now())
+  lote           LoteCorte           @relation(fields: [loteCorteId], references: [id], onDelete: Restrict)
+
+  @@index([loteCorteId, creadoEn])
+}
